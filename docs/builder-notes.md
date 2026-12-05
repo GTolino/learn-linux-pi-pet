@@ -1,0 +1,140 @@
+# Builder notes
+
+For whoever prepares the SD card. Everything is scripted. The **VERIFY** items
+couldn't be tested without the real hardware, so check them on the bench before
+wrapping it up.
+
+## On a laptop first
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install pillow python-mpd2
+.venv/bin/python -m unittest discover -s tests -t .    # 53 tests
+.venv/bin/python -m tests.test_usability               # prints every screen → button → result
+.venv/bin/python -m pipet preview preview/              # every screen as PNG
+```
+
+The tests cover:
+- the pet's rules, with a fake clock (eating, the anti-spam cap, boredom, fainting, reviving, levels, achievements)
+- the shell hook, in a real `bash -i`
+- the command-log reader and the `/proc`/`/sys` vitals parsing
+- that every face character exists in DejaVu Sans Mono
+- that every rescue puzzle is solvable with the hinted commands
+- every menu screen and button
+- an end-to-end run with fake MPD and fake pisugar-server: buttons, a command
+  arriving in the log, and `pet name` through the socket.
+
+For pixel-exact previews, point `PET_FONT_DIR` at a folder with the DejaVu `.ttf`
+files (the Pi uses DejaVu; a Mac falls back to Arial).
+
+## Making the SD card
+
+1. **Raspberry Pi Imager** → Raspberry Pi 3 → **Raspberry Pi OS (64-bit)** (with desktop).
+   In *OS customisation*:
+   - hostname `pi-pet`
+   - **her username** with a temporary password
+   - your home Wi-Fi
+   - timezone and keyboard
+   - *Services*: enable SSH with password.
+2. Boot it, wait a couple of minutes, then:
+   ```bash
+   ssh herusername@pi-pet.local
+   sudo apt update && sudo apt full-upgrade -y
+   git clone https://github.com/<you>/pi-pet.git ~/pi-pet
+   cd ~/pi-pet
+   cp provision.env.example provision.env && nano provision.env    # PET_USER=herusername
+   sudo ./scripts/provision.sh
+   sudo reboot
+   ```
+   Clone into **her** home as her user, so she owns the repo and can commit.
+   Each step can be re-run alone, e.g. `sudo ./scripts/provision.sh 30`.
+
+| Step | Does |
+|---|---|
+| `10-base` | apt packages, SPI + I²C on, her user in `spi i2c gpio audio` |
+| `20-pisugar` | pisugar-server (non-interactive, PiSugar 2 Pro) |
+| `30-music` | disables system MPD, enables **her** MPD user service (linger), `~/.config/mpd/mpd.conf` with PipeWire output |
+| `40-app` | venv in `/opt/pi-pet`, Waveshare driver download, `/usr/local/bin/pet`, `/etc/default/pi-pet`, hotspot password, `pet-screen.service`, PiSugar button → `pet button` |
+| `50-shell-hook` | `/etc/pi-pet/pet-hook.bash`, loaded from `/etc/bash.bashrc` and `~/.bashrc` |
+
+## Bench checklist
+
+**Screen**
+- [ ] After the reboot the pet is on the e-ink. If not: `journalctl -u pet-screen -n 50`.
+- [ ] **VERIFY** orientation. Upside down → `PET_ROTATE_180=1` in `/etc/default/pi-pet`, restart.
+- [ ] **VERIFY** the Waveshare driver works with Bookworm's gpiozero/lgpio (the driver is
+      fetched from Waveshare's master branch; no flicker or `BUSY` timeouts in the journal).
+
+**The hook**
+- [ ] **VERIFY** in **LXTerminal** on the desktop: open a new terminal, `echo $PROMPT_COMMAND`
+      contains `__pet_hook`, `ls` appears in `tail ~/.local/state/pet/commands.log`, and the
+      pet reacts within ~5 s. (VTE's `vte.sh` can replace `PROMPT_COMMAND`; that's why the hook
+      is also loaded at the end of `~/.bashrc`.)
+- [ ] **VERIFY** over SSH: same thing.
+- [ ] `notacommand` → confused face. A command with a leading space → not in the log.
+
+**Battery and button**
+- [ ] Battery % top right matches `echo "get battery" | nc -q 1 127.0.0.1 8423`.
+- [ ] **VERIFY** the charging flag: plug/unplug USB-C, the ⚡ follows within a minute.
+      (`battery_power_plugged` is new-model only; the code falls back to `battery_charging`.)
+- [ ] `pet pisugar-setup` output showed `done` for all gestures and `safe_shutdown_level = 5`.
+      If not, set them in the web UI `http://pi-pet.local:8421`:
+      `/usr/local/bin/pet button single|double|long`.
+- [ ] **VERIFY** the gestures: tap = play/pause, double = next, hold = menu.
+      Check that **long press** isn't reserved by the PiSugar hardware for power-off.
+      If it is, remap in `pipet/ui/app.py` (`press()`).
+
+**Music**
+- [ ] Copy a few MP3s to `~/Music`, **System › Rescan**, **Library › Shuffle everything**.
+- [ ] **VERIFY** sound on the 3.5 mm jack with MPD as a *user service* through PipeWire,
+      (a) logged in on the desktop, (b) headless after a reboot with nobody logged in
+      (linger). `30-music` chose the output from `mpd --version`; see it in
+      `~/.config/mpd/mpd.conf`. If PipeWire won't play headless, set
+      `type "alsa"` + `device "default"` there and `systemctl --user restart mpd`.
+- [ ] **VERIFY** the default PipeWire sink is the headphone jack, not HDMI (`wpctl status`).
+- [ ] The song name shows on the pet's music strip.
+
+**Health and pet**
+- [ ] **VERIFY** `vcgencmd get_throttled` works as root (the screen runs as root). With a weak
+      power supply the pet should look sick.
+- [ ] Run `yes > /dev/null` in two terminals for a few minutes: CPU %, temperature and the
+      "busy" face respond. `pkill yes` after.
+- [ ] Start `htop` and leave it a couple of minutes: fun goes up (new long-running program).
+- [ ] Faint test without waiting a day: `sudo systemctl stop pet-screen`, edit
+      `~/.local/state/pet/state.json` (`"food": 0`, `"starving_since": 1`), start it again.
+      The rescue hint appears within a minute and `~/.pet` exists. Solve it and `pet revive`.
+
+**Network**
+- [ ] **Network › Status** shows the IP and the right `ssh` line.
+- [ ] Turn the router's Wi-Fi off and reboot: after ~1 minute the `pi-pet` hotspot appears;
+      `ssh her@10.42.0.1` works.
+- [ ] `sudo pet wifi add` saves a network; **Network › Saved networks** switches to it.
+
+**Power**
+- [ ] **Shut down** from the menu: *Goodbye* stays on the e-ink after power-off.
+- [ ] **VERIFY** battery life with the desktop running vs. headless (note it in 00-hardware).
+
+## Before wrapping it
+
+Your testing fed the pet! Give her a fresh one:
+
+```bash
+sudo systemctl stop pet-screen
+rm -rf ~/.local/state/pet ~/.pet
+history -c && rm -f ~/.bash_history
+sudo systemctl start pet-screen
+passwd          # keep the temporary password you'll give her
+```
+
+## Design notes
+
+- **One owner per piece of hardware.** pisugar-server owns the battery chip; only
+  `pet-screen` draws on the e-ink; only the engine writes `state.json` (`pet name`/`pet revive`
+  go through the event socket).
+- **The pet is pure logic with an injected clock** (`pipet/pet/model.py`), which is why
+  days of pet life can be tested in milliseconds.
+- **The screen runs as root** (SPI, nmcli, poweroff without polkit questions). It reads and
+  writes in her home and `chown`s what it creates there. The rescue puzzle only ever deletes a
+  `~/.pet` that has its own marker file in it.
+- **MPD as her user service**, because on the desktop image the sound card belongs to her
+  PipeWire session.
+- **Privacy**: the hook stores command names, never arguments.

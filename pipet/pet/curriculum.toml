@@ -1,0 +1,85 @@
+# The commands your pet craves, easiest first. Each level unlocks more tiers:
+# levels 1-2: tier 1, levels 3-4: tiers 1-2, levels 5-6: tiers 1-3, ...
+# Add your own! Each one needs a name, a short hint and something to try.
+
+[[tier]]
+title = "Explore"
+commands = [
+  { name = "pwd",     hint = "where am I?",                    try = "pwd" },
+  { name = "ls",      hint = "what's in here?",                try = "ls -l" },
+  { name = "cd",      hint = "walk into a folder",             try = "cd Music" },
+  { name = "cat",     hint = "show what's inside a file",      try = "cat /etc/hostname" },
+  { name = "echo",    hint = "say something back",             try = "echo hello pet" },
+  { name = "clear",   hint = "wipe the screen clean",          try = "clear" },
+  { name = "whoami",  hint = "who am I logged in as?",         try = "whoami" },
+  { name = "date",    hint = "what time is it?",               try = "date" },
+  { name = "man",     hint = "the manual for any command",     try = "man ls" },
+  { name = "history", hint = "every command you typed",        try = "history" },
+  { name = "less",    hint = "read long files page by page",   try = "less /etc/os-release" },
+  { name = "uname",   hint = "what system is this?",           try = "uname -a" },
+]
+
+[[tier]]
+title = "Files"
+commands = [
+  { name = "mkdir",   hint = "make a new folder",              try = "mkdir treats" },
+  { name = "touch",   hint = "make an empty file",             try = "touch treats/apple" },
+  { name = "nano",    hint = "a simple text editor",           try = "nano notes.txt" },
+  { name = "cp",      hint = "copy a file",                    try = "cp notes.txt backup.txt" },
+  { name = "mv",      hint = "move or rename",                 try = "mv backup.txt old.txt" },
+  { name = "rm",      hint = "delete (careful, no bin!)",      try = "rm old.txt" },
+  { name = "head",    hint = "the first lines of a file",      try = "head /etc/passwd" },
+  { name = "tail",    hint = "the last lines of a file",       try = "tail -n 3 ~/.bashrc" },
+  { name = "wc",      hint = "count lines and words",          try = "wc -l /etc/passwd" },
+  { name = "file",    hint = "what kind of file is this?",     try = "file /bin/ls" },
+  { name = "tree",    hint = "folders drawn as a tree",        try = "tree -L 2" },
+  { name = "du",      hint = "how big is this folder?",        try = "du -sh Music" },
+]
+
+[[tier]]
+title = "Search & pipes"
+commands = [
+  { name = "grep",    hint = "find lines containing a word",   try = "grep root /etc/passwd" },
+  { name = "find",    hint = "find files by name",             try = "find ~ -name '*.mp3'" },
+  { name = "sort",    hint = "put lines in order",             try = "ls | sort -r" },
+  { name = "uniq",    hint = "squash repeated lines",          try = "sort file | uniq -c" },
+  { name = "which",   hint = "where does a command live?",     try = "which python3" },
+  { name = "df",      hint = "how full is the SD card?",       try = "df -h /" },
+  { name = "diff",    hint = "what changed between files?",    try = "diff a.txt b.txt" },
+  { name = "cut",     hint = "take one column",                try = "cut -d: -f1 /etc/passwd" },
+  { name = "tr",      hint = "swap characters",                try = "echo hello | tr a-z A-Z" },
+  { name = "xargs",   hint = "turn lines into arguments",      try = "ls *.txt | xargs wc -l" },
+]
+
+[[tier]]
+title = "System"
+commands = [
+  { name = "htop",    hint = "everything running, live",       try = "htop" },
+  { name = "ps",      hint = "list processes",                 try = "ps aux" },
+  { name = "free",    hint = "how much memory is left?",       try = "free -h" },
+  { name = "uptime",  hint = "how long has the Pi been on?",   try = "uptime" },
+  { name = "kill",    hint = "stop a process",                 try = "kill <PID>" },
+  { name = "sudo",    hint = "do it as the boss (root)",       try = "sudo apt update" },
+  { name = "apt",     hint = "install new programs",           try = "apt search cowsay" },
+  { name = "systemctl", hint = "start/stop background services", try = "systemctl status pet-screen" },
+  { name = "journalctl", hint = "read the system's diary",     try = "journalctl -u pet-screen -n 20" },
+  { name = "vcgencmd", hint = "ask the Pi's chip directly",     try = "vcgencmd measure_temp" },
+  { name = "lsblk",   hint = "disks and partitions",           try = "lsblk" },
+  { name = "pinout",  hint = "a map of the Pi's pins",         try = "pinout" },
+]
+
+[[tier]]
+title = "Network & scripts"
+commands = [
+  { name = "ip",      hint = "your network addresses",         try = "ip a" },
+  { name = "ping",    hint = "is that computer there?",        try = "ping -c 3 raspberrypi.com" },
+  { name = "curl",    hint = "fetch something from the web",   try = "curl wttr.in" },
+  { name = "nmcli",   hint = "Wi-Fi from the terminal",        try = "nmcli device wifi list" },
+  { name = "ssh",     hint = "log in to another computer",     try = "ssh you@laptop" },
+  { name = "scp",     hint = "copy files between computers",   try = "scp song.mp3 pi@pet:Music/" },
+  { name = "mpc",     hint = "control the music",              try = "mpc next" },
+  { name = "chmod",   hint = "make a file runnable",           try = "chmod +x hello.sh" },
+  { name = "crontab", hint = "run things on a schedule",       try = "crontab -l" },
+  { name = "python3", hint = "a whole programming language",   try = "python3" },
+  { name = "git",     hint = "save versions of your work",     try = "git log --oneline" },
+]

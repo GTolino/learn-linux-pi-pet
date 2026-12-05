@@ -1,0 +1,6 @@
+provision.env
+pipet/ui/waveshare_epd/
+__pycache__/
+*.egg-info/
+/preview/
+.venv/

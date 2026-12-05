@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=64"]   # 64+ needed for `pip install -e`
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pi-pet"
+version = "1.0.0"
+description = "A Linux-learning pet + music player for a Raspberry Pi with an e-ink screen"
+requires-python = ">=3.11"
+dependencies = ["pillow", "python-mpd2"]
+
+[project.scripts]
+pet = "pipet.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["pipet*"]
+
+[tool.setuptools.package-data]
+"pipet.pet" = ["*.toml"]

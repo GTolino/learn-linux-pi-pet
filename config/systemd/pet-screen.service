@@ -1,0 +1,22 @@
+# The pet + music on the e-ink screen.
+#   systemctl status pet-screen       is it running?
+#   journalctl -u pet-screen -f       its messages, live
+#   sudo systemctl restart pet-screen after changing the code
+#
+# Runs as root: it drives the display hardware, joins Wi-Fi and shuts the Pi down.
+# Which user's pet it shows comes from /etc/default/pi-pet.
+[Unit]
+Description=pi-pet: the pet and music on the e-ink screen
+After=network.target pisugar-server.service
+Wants=pisugar-server.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/local/bin/pet screen
+Restart=always
+RestartSec=10
+RuntimeDirectory=pipet
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

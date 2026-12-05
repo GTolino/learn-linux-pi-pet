@@ -1,0 +1,81 @@
+# pi-pet
+
+A tiny Linux computer with a pet living on its e-ink screen.
+
+![The pet on the home screen](docs/img/01-pet-happy.png)
+
+**The pet eats terminal commands.** Every command you type in a terminal (on the
+Pi's desktop or over SSH) feeds it. A command it has never tasted before is a
+feast, and it levels up. It asks for new commands to try, so it always has
+something new to teach you. It gets bored if you only play music for hours,
+it gets hot when the Pi gets hot, and if you forget about it for a couple of
+days it **faints**. You wake it up by solving a little terminal puzzle.
+
+It's also a **music player** (the button plays, pauses and skips), and it shows
+how the Raspberry Pi is doing: temperature, CPU, processes, battery.
+
+| | |
+|---|---|
+| ![](docs/img/02-pet-new-command.png) | ![](docs/img/07-pet-bored.png) |
+| ![](docs/img/06-pet-hot.png) | ![](docs/img/09-pet-fainted.png) |
+
+## Start here
+
+1. [00 Hardware](docs/00-hardware.md): what's in the box
+2. [01 Assembly](docs/01-assembly.md): put it together
+3. [02 First boot](docs/02-first-boot.md): log in, open a terminal, type `pet`
+4. [Mission 1](missions/01-say-hi.md): say hi and give your pet a name
+
+Then keep reading the docs and doing missions in any order you like.
+
+| Docs | |
+|---|---|
+| [03 Meet your pet](docs/03-meet-your-pet.md) | How it eats, moods, levels, fainting |
+| [04 Music](docs/04-music.md) | Adding songs, the button, music from the terminal |
+| [05 Access & Wi-Fi](docs/05-access-and-wifi.md) | Desktop, SSH, new Wi-Fi networks, the hotspot |
+| [06 Recovery](docs/06-recovery.md) | When something doesn't work |
+| [07 How it works](docs/07-how-it-works.md) | The code, the services, how the pet hears you |
+
+| Missions | You learn |
+|---|---|
+| [01 Say hi](missions/01-say-hi.md) | The terminal, `pet`, your first commands |
+| [02 Feed it](missions/02-feed-it.md) | Moving around: `pwd`, `ls`, `cd`, `cat`, `man` |
+| [03 Find its brain](missions/03-find-its-brain.md) | Hidden files, `tail -f`, JSON |
+| [04 Pipes](missions/04-pipes.md) | `|`, `>`, `grep`, `sort`, `wc` |
+| [05 DJ from the terminal](missions/05-dj.md) | `mpc`, services that run as you |
+| [06 Pi doctor](missions/06-pi-doctor.md) | `htop`, processes, temperature, `kill` |
+| [07 Services](missions/07-services.md) | `systemctl`, `journalctl`, logs |
+| [08 Change the rules](missions/08-change-the-rules.md) | Editing config with `nano` |
+| [09 Draw a face](missions/09-draw-a-face.md) | Python, Pillow, your first code change |
+| [10 Git](missions/10-git.md) | Saving your changes with git, GitHub |
+| [11 Your network](missions/11-your-network.md) | IP addresses, `ping`, `ip`, `ss` |
+
+## Privacy: what the pet sees
+
+The pet only learns the **names** of the commands you run (`ls`, `grep`...),
+never the whole line, so file names, messages and passwords stay private.
+Start a command with a space and it isn't recorded at all. Everything stays on
+the Pi in `~/.local/state/pet/`. You can read it, and delete it. See
+[07 How it works](docs/07-how-it-works.md#how-the-pet-hears-you).
+
+## For the person setting it up
+
+Fresh Raspberry Pi OS (64-bit, with desktop), then:
+
+```bash
+git clone <this repo> ~/pi-pet && cd ~/pi-pet
+cp provision.env.example provision.env && nano provision.env
+sudo ./scripts/provision.sh
+sudo reboot
+```
+
+Everything else, including the bench-test checklist: [builder notes](docs/builder-notes.md).
+
+## Thanks
+
+- The faces are inspired by [Pwnagotchi](https://github.com/evilsocket/pwnagotchi).
+  No code is copied: pi-pet is its own thing, pointed at learning Linux.
+- [Waveshare](https://github.com/waveshareteam/e-Paper) for the display driver
+  (downloaded during setup).
+- [PiSugar](https://github.com/PiSugar/pisugar-power-manager-rs) for the battery service.
+- [MPD](https://www.musicpd.org/), the music server.
