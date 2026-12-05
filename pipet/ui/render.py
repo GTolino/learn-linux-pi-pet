@@ -111,7 +111,7 @@ def draw_state_icon(draw, state: str, x: int, y: int, color=WHITE) -> None:
 
 # --- whole screens ----------------------------------------------------------------
 
-def now_playing(p: PlayerState, battery: Optional[Battery], wifi: str = "",
+def now_playing(p: PlayerState, battery: Optional[Battery],
                 sleep_timer_min: Optional[int] = None) -> Image.Image:
     img, d = new_canvas()
     label = {"play": "PLAYING", "pause": "PAUSED"}.get(p.state, "STOPPED")
@@ -157,9 +157,6 @@ def now_playing(p: PlayerState, battery: Optional[Battery], wifi: str = "",
         bits.append(f"zz {sleep_timer_min}m")
     f = font(10)
     d.text((4, 106), " · ".join(bits), font=f, fill=BLACK)
-    if wifi:
-        w_text = fit(d, wifi, f, 80)
-        d.text((W - 4 - d.textlength(w_text, font=f), 106), w_text, font=f, fill=BLACK)
     return img
 
 

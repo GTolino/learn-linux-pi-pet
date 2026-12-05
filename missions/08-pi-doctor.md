@@ -1,4 +1,4 @@
-# Mission 06 · Pi doctor
+# Mission 08 · Pi doctor
 
 **Goal:** find out what makes the Pi (and the pet) sick, and how to fix it.
 

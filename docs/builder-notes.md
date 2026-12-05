@@ -8,7 +8,7 @@ wrapping it up.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install pillow python-mpd2
-.venv/bin/python -m unittest discover -s tests -t .    # 64 tests
+.venv/bin/python -m unittest discover -s tests -t .    # 61 tests
 .venv/bin/python -m tests.test_usability               # prints every screen → button → result
 .venv/bin/python -m pipet preview preview/              # every screen as PNG
 ```
@@ -53,7 +53,7 @@ files (the Pi uses DejaVu; a Mac falls back to Arial).
 | `10-base` | apt packages, SPI + I²C on, her user in `spi i2c gpio audio` |
 | `20-pisugar` | pisugar-server (non-interactive, PiSugar 2 Pro) |
 | `30-music` | disables system MPD, enables **her** MPD user service (linger), `~/.config/mpd/mpd.conf` with PipeWire output |
-| `40-app` | venv in `/opt/pi-pet`, Waveshare driver download, `/usr/local/bin/pet`, `/etc/default/pi-pet`, hotspot password, `pet-screen.service` + `pet-hotspot.service`, PiSugar button → `pet button` |
+| `40-app` | venv in `/opt/pi-pet`, Waveshare driver download, `/usr/local/bin/pet`, `/etc/default/pi-pet`, `pet-screen.service`, PiSugar button → `pet button` |
 | `50-shell-hook` | `/etc/pi-pet/pet-hook.bash`, loaded from `/etc/bash.bashrc` and `~/.bashrc` |
 
 ## Bench checklist
@@ -103,14 +103,8 @@ files (the Pi uses DejaVu; a Mac falls back to Arial).
       `~/.local/state/pet/state.json` (`"food": 0`, `"starving_since": 1`), start it again.
       The rescue hint appears within a minute and `~/.pet` exists. Solve it and `pet revive`.
 
-**Network**
-- [ ] **Network › Status** shows the IP and the right `ssh` line.
-- [ ] Turn the router's Wi-Fi off and reboot: after ~1 minute the `pi-pet` hotspot appears;
-      `ssh her@10.42.0.1` works. `journalctl -u pet-hotspot -b` says `Wi-Fi: hotspot`.
-- [ ] Same with the pet stopped (`sudo systemctl disable pet-screen`, reboot): the hotspot
-      still appears. Then `sudo systemctl enable --now pet-screen`.
-- [ ] `sudo pet wifi add` saves a network; **Network › Saved networks** switches to it.
-- [ ] **Network › Status** shows your Wi-Fi's real name, not `preconfigured`.
+**Getting in**
+- [ ] **System › IP address** shows the Pi's IP and an `ssh` line that works from a laptop.
 
 **Power**
 - [ ] **Shut down** from the menu: *Goodbye* stays on the e-ink after power-off.
@@ -135,7 +129,7 @@ passwd          # keep the temporary password you'll give her
   go through the event socket).
 - **The pet is pure logic with an injected clock** (`pipet/pet/model.py`), which is why
   days of pet life can be tested in milliseconds.
-- **The screen runs as root** (SPI, nmcli, poweroff without polkit questions). It reads and
+- **The screen runs as root** (SPI, reboot and poweroff without polkit questions). It reads and
   writes in her home and `chown`s what it creates there. The rescue puzzle only ever deletes a
   `~/.pet` that has its own marker file in it.
 - **MPD as her user service**, because on the desktop image the sound card belongs to her

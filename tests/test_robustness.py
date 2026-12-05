@@ -1,7 +1,5 @@
 """Things that must never break the device, whatever happens around it:
 
-  * Wi-Fi: the screen shows the network's real name; a password typo never
-    deletes a network that was working
   * a broken state.json is kept (never overwritten), and the pet carries on
   * a made-up line in commands.log can't crash the screen
   * a garbled message on the button socket can't make the screen deaf
@@ -11,85 +9,15 @@ import json
 import random
 import shutil
 import socket
-import subprocess
 import tempfile
 import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from pipet import events, net
+from pipet import events
 from pipet.pet.engine import PetEngine
 from pipet.pet.sources import CommandLog, parse_line
-
-
-class FakeNmcli:
-    """Answers the nmcli commands net.py runs, and records them."""
-
-    def __init__(self, saved=(), active=(), add_ok=True):
-        self.saved = list(saved)          # (name, uuid, ssid)
-        self.active = list(active)        # (name, device)
-        self.add_ok = add_ok
-        self.calls = []
-
-    def __call__(self, *cmd, check=False):
-        self.calls.append(cmd)
-        out, code = "", 0
-        if cmd[:5] == ("nmcli", "-t", "-f", "NAME,UUID,TYPE,ACTIVE", "connection"):
-            out = "".join(f"{n}:{u}:802-11-wireless:no\n" for n, u, _ in self.saved)
-        elif cmd[:2] == ("nmcli", "-g"):
-            out = next((s for n, u, s in self.saved if cmd[-1] in (n, u)), "") + "\n"
-        elif cmd[:5] == ("nmcli", "-t", "-f", "NAME,DEVICE", "connection"):
-            out = "".join(f"{n}:{d}\n" for n, d in self.active)
-        elif cmd[1:4] == ("connection", "add", "type"):
-            code = 0 if self.add_ok else 4
-        elif cmd[:2] == ("ip", "-4"):
-            out = "3: wlan0    inet 192.168.1.42/24 brd 192.168.1.255 scope global wlan0\n"
-        return subprocess.CompletedProcess(cmd, code, out, "")
-
-    def deleted(self):
-        return [c[-1] for c in self.calls if c[1:3] == ("connection", "delete")]
-
-
-class Wifi(unittest.TestCase):
-    def use(self, fake):
-        patch = mock.patch.object(net, "_run", fake)
-        patch.start()
-        self.addCleanup(patch.stop)
-        return fake
-
-    def test_screen_shows_the_network_name_not_the_connection_name(self):
-        # Raspberry Pi Imager saves your Wi-Fi as a connection called "preconfigured"
-        self.use(FakeNmcli(saved=[("preconfigured", "u-1", "HomeWifi")],
-                           active=[("preconfigured", "wlan0")]))
-        self.assertEqual(net.status().wifi, "HomeWifi")
-        self.assertEqual([n.ssid for n in net.saved_networks()], ["HomeWifi"])
-
-    def test_hotspot_is_called_hotspot(self):
-        self.use(FakeNmcli(active=[("pi-pet-hotspot", "wlan0")]))
-        self.assertEqual(net.status().wifi, "hotspot")
-
-    def test_password_typo_changes_nothing(self):
-        fake = self.use(FakeNmcli(saved=[("HomeWifi", "u-1", "HomeWifi")]))
-        for bad in ("short", "x" * 64, "y" * 70):
-            self.assertIsNotNone(net.password_problem(bad), bad)
-            self.assertFalse(net.add_network("HomeWifi", bad))
-        self.assertEqual(fake.deleted(), [], "a working network was deleted")
-        for good in ("", "12345678", "a" * 63, "0123456789abcdef" * 4):
-            self.assertIsNone(net.password_problem(good), good)
-
-    def test_replacing_a_network_adds_first_then_removes_the_old_one(self):
-        fake = self.use(FakeNmcli(saved=[("preconfigured", "u-1", "HomeWifi")]))
-        self.assertTrue(net.add_network("HomeWifi", "new-password"))
-        adds = [i for i, c in enumerate(fake.calls) if c[1:3] == ("connection", "add")]
-        dels = [i for i, c in enumerate(fake.calls) if c[1:3] == ("connection", "delete")]
-        self.assertTrue(adds and dels and adds[0] < dels[0])
-        self.assertEqual(fake.deleted(), ["u-1"], "old one removed by its unique id")
-
-    def test_failed_add_keeps_the_old_network(self):
-        fake = self.use(FakeNmcli(saved=[("HomeWifi", "u-1", "HomeWifi")], add_ok=False))
-        self.assertFalse(net.add_network("HomeWifi", "valid-password"))
-        self.assertEqual(fake.deleted(), [])
 
 
 class Brain(unittest.TestCase):
@@ -145,6 +73,31 @@ class ButtonSocket(unittest.TestCase):
         self.assertIsInstance(listener.receive(), str)
         self.assertTrue(events.send("double", sock))
         self.assertEqual(listener.receive(), "double")
+
+
+class IpAddress(unittest.TestCase):
+    def test_reads_addresses_like_hostname_dash_i(self):
+        from pipet.ui import system
+        out = ("2: eth0    inet 192.168.1.50/24 brd 192.168.1.255 scope global dynamic eth0\n"
+               "3: wlan0    inet 10.0.0.7/24 brd 10.0.0.255 scope global dynamic wlan0\n")
+        with mock.patch.object(system.subprocess, "run",
+                               return_value=mock.Mock(stdout=out)) as run:
+            self.assertEqual(system.ip_addresses(), [("eth0", "192.168.1.50"), ("wlan0", "10.0.0.7")])
+            self.assertEqual(run.call_args[0][0][0], "ip", "it must only read, with `ip`")
+        with mock.patch.object(system.subprocess, "run", side_effect=FileNotFoundError):
+            self.assertEqual(system.ip_addresses(), [])
+
+    def test_screen_shows_how_to_ssh_in(self):
+        from tests.test_usability import new_app
+        app = new_app()
+        app.show_address()
+        title, lines, _ = app.message
+        self.assertEqual(title, "IP address")
+        self.assertTrue(lines[0].endswith("@pi-pet.local"))
+        self.assertIn("Wi-Fi: 192.168.1.42", lines)
+        app.sys.ips = []
+        app.show_address()
+        self.assertIn("Not on a network right now", app.message[1])
 
 
 class Shutdown(unittest.TestCase):

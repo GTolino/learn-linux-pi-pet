@@ -38,7 +38,6 @@ inspect with `systemctl` and `journalctl`. The pet is the hook; Linux is the poi
 | e-ink panel | SPI + 3 GPIOs | `pet-screen` (Waveshare's Python driver, downloaded at setup) |
 | PiSugar battery, button, RTC | I²C | `pisugar-server` (PiSugar's official daemon) |
 | Sound | 3.5 mm / HDMI | her PipeWire session; MPD plays into it |
-| Wi-Fi / Ethernet | on board | NetworkManager |
 
 Notes:
 - **Pi 3 Model B vs B+**: both work. The B's Wi-Fi only sees 2.4 GHz networks; the
@@ -60,13 +59,11 @@ Notes:
 | Unit | Runs as | Job | Code |
 |---|---|---|---|
 | `pet-screen.service` | root | The pet, the e-ink screen, the button menu, the music remote | `pet screen` → `pipet/ui/app.py` |
-| `pet-hotspot.service` | root | At boot: no known Wi-Fi within a minute → start the `pi-pet` hotspot, then exit | `pet wifi fallback` → `pipet/net.py` |
 | `pisugar-server.service` | root | Battery %, charging, button gestures, safe shutdown | PiSugar's, not ours |
 | `mpd.service` (user) | her | Plays `~/Music` into PipeWire; port 6600 for remotes | Debian's MPD, `~/.config/mpd/mpd.conf` |
-| NetworkManager | root | Wi-Fi, Ethernet, hotspot | the OS's |
 | the shell hook | her bash | Appends one line per command to `commands.log` | `/etc/pi-pet/pet-hook.bash` |
 
-`pet-screen` runs as root because it drives SPI/GPIO, runs `nmcli` and powers off
+`pet-screen` runs as root because it drives SPI/GPIO and reboots or powers off
 without polkit prompts. It writes in her home, and `chown`s what it creates there.
 
 ### How they talk
@@ -86,7 +83,7 @@ Every connection is a plain-text contract she can watch with ordinary tools:
                                                                                        ├─► e-ink (SPI)
      MPD :6600 ◄── commands + `idle` notifications ───────────────────────────────────┤
      pisugar-server :8423 ◄── "get battery" ───────────────────────────────────────────┤
-     nmcli / ip / vcgencmd / /proc / /sys ◄── health and network, once a minute ──────┘
+     vcgencmd / /proc / /sys ◄── the Pi's health, once a minute ──────────────────────┘
 ```
 
 | Contract | Format | Writer → reader | Look at it |
@@ -111,7 +108,7 @@ hardware sits behind small adapters that each have a fake twin for laptops and t
    │     ├── ui/menu.py     one-button menu                  ── pure
    │     ├── ui/display.py  EpdDisplay   | PreviewDisplay (PNG files)
    │     ├── ui/player.py   MpdPlayer    | DemoPlayer
-   │     ├── ui/system.py   RealSystem   | DemoSystem       (battery, health, Wi-Fi, power)
+   │     ├── ui/system.py   RealSystem   | DemoSystem       (battery, health, IP address, power)
    │     └── pet/engine.py  ◄── the one seam between the device and the pet
    │
    ├── pet/  ── the pet, no hardware, no UI:
@@ -122,7 +119,7 @@ hardware sits behind small adapters that each have a fake twin for laptops and t
    │     sources.py  commands.log reader, Pi vitals from /proc, /sys, vcgencmd
    │     engine.py   glue: owns state.json, the only writer
    │
-   └── adapters:  events.py (socket) · pisugar.py (TCP 8423) · net.py (nmcli) · config.py (all paths and numbers)
+   └── adapters:  events.py (socket) · pisugar.py (TCP 8423) · config.py (all paths and numbers)
 ```
 
 ### What's live and what's a copy
@@ -142,7 +139,7 @@ hardware sits behind small adapters that each have a fake twin for laptops and t
   `state.json`. Nothing fights over the SPI bus, the I²C chip or the pet's brain.
 - *The pet is pure logic.* `pipet/pet/` never imports the UI or hardware code, and
   time is passed in, so days of pet life are tested in milliseconds.
-- *Fakes at every hardware edge.* Display, MPD, battery, Wi-Fi and health all have a
+- *Fakes at every hardware edge.* Display, MPD, battery, health and IP address all have a
   demo twin, which is why `pet preview` and the tests run on a laptop.
 - *Crash-only service.* If the screen crashes, systemd restarts it in 10 s, and the
   traceback is in `journalctl -u pet-screen`. That's also how she learns to debug.
@@ -151,16 +148,13 @@ hardware sits behind small adapters that each have a fake twin for laptops and t
 
 | Problem | Effect | Fix |
 |---|---|---|
-| Hotspot safety net ran inside `pet-screen` | Stopping or replacing the pet silently removed the only way into a headless Pi away from home | Its own unit, `pet-hotspot.service` (`pet wifi fallback`) |
 | Hook split on `\|`, `;`, `&&` inside quotes, and read heredoc text | `echo "x; hunter2"` logged `hunter2`, breaking the "names only" privacy promise | Quoted text is blanked and only the first line is read; tested in a real bash |
 | An unreadable `state.json` was replaced by a new pet | A typo in a hand edit, or a power cut mid-write, erased the pet for good on the next save | The broken file is kept as `state.broken-<time>.json`; saves are `fsync`ed |
 | A log line with a timestamp like `nan` or `1e20` | The screen crashed on every restart, forever (the read position isn't saved before the crash) | Such lines are skipped |
-| `sudo pet wifi add` deleted the old network first | A too-short password left the Pi with no Wi-Fi | Password checked first; the new network is added before the old one is removed (by UUID) |
-| Wi-Fi name on screen was the connection name | Showed `preconfigured` (Raspberry Pi Imager's name) instead of her network | Shows the SSID |
 | Shutdown paused MPD first, unguarded | With MPD broken, **Shut down** just said "Oops" | Pausing is best-effort; same for the sleep timer |
 | Garbled bytes on the button socket | Killed the listener thread: buttons dead until a restart | Decoded with replacement |
 
-Each fix has a test in `tests/test_robustness.py` or `tests/test_pet.py` that fails on the old code.
+Each bug fix has a test in `tests/test_robustness.py` or `tests/test_pet.py` that fails on the old code.
 
 **Coupling left on purpose** (worth knowing before changing them)
 - `pet-screen` does three jobs: the pet, the music remote and the device menu
@@ -178,7 +172,7 @@ Each fix has a test in `tests/test_robustness.py` or `tests/test_pet.py` that fa
 
 The order she'll probably want, each step reversible:
 
-1. **Change it** (missions 08–09): numbers in `rules.toml`, cravings in
+1. **Change it** (missions 10–11): numbers in `rules.toml`, cravings in
    `curriculum.toml`, faces in `faces.py`, screens in `render.py`. `pet preview`
    shows the result without touching the screen; `git diff` / `git checkout` undo.
 2. **Add to it**: a menu entry is one `Item(...)` in `App.root_items()`; a new
@@ -186,10 +180,10 @@ The order she'll probably want, each step reversible:
    face plus a rule in `mood.py`. The tests (`python3 -m unittest discover -s tests -t .`)
    walk every menu item and check nothing is cut off.
 3. **Build beside it**: her own scripts, `~/.config/systemd/user/` services
-   (mission 07), web servers, I²C sensors. None of it touches the pet. MPD, the
-   hotspot safety net and battery protection are independent services.
+   (mission 09), web servers, I²C sensors. None of it touches the pet. MPD and
+   battery protection are independent services.
 4. **Take the screen over**: `sudo systemctl disable --now pet-screen`. Music keeps
-   playing (`mpc`), the hotspot and safe shutdown keep working, and the e-ink keeps
+   playing (`mpc`), safe shutdown keeps working, and the e-ink keeps
    its last picture. Her own program can then drive the panel. She's in the `spi`
    and `gpio` groups, so no root needed. Run it with `/opt/pi-pet/venv/bin/python`
    (it has `pipet` installed):
@@ -218,7 +212,6 @@ The tests cover the logic, the hook in a real bash, the MPD and PiSugar protocol
 (against fakes) and every menu path. What only the real device can prove is listed as
 **VERIFY** in [builder-notes.md](builder-notes.md): display orientation and driver,
 the hook in LXTerminal and over SSH, PiSugar gestures and charging flag, MPD
-through PipeWire with nobody logged in, and battery life. Also check there that
-the hotspot appears with no known Wi-Fi (now `journalctl -u pet-hotspot`). The
+through PipeWire with nobody logged in, and battery life. The
 setup scripts were written for Raspberry Pi OS Bookworm; if the card gets a newer
 release, run the whole bench checklist, not only the VERIFY items.

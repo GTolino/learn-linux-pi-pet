@@ -3,11 +3,11 @@
 #   journalctl -u pet-screen -f       its messages, live
 #   sudo systemctl restart pet-screen after changing the code
 #
-# Runs as root: it drives the display hardware, joins Wi-Fi and shuts the Pi down.
+# Runs as root: it drives the display hardware and can reboot or shut the Pi down.
 # Which user's pet it shows comes from /etc/default/pi-pet.
 [Unit]
 Description=pi-pet: the pet and music on the e-ink screen
-After=network.target pisugar-server.service
+After=pisugar-server.service
 Wants=pisugar-server.service
 StartLimitIntervalSec=0
 

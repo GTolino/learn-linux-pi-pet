@@ -109,7 +109,7 @@ def render_all(out: Path) -> int:
     menu("16-pi-health", "System", "Pi health")
     menu("17-now-playing", "Now playing")
     menu("18-library", "Library")
-    menu("19-network", "Network", "Status")
+    menu("19-ip-address", "System", "IP address")
     app.sys.batt = Battery(23, True)
     app.refresh_sensors()
     app.menu.close()

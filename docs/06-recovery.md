@@ -83,15 +83,6 @@ sudo systemctl start pet-screen
 
 `python3 -m json.tool` checks the JSON first, and `&&` means `mv` only runs if it's valid.
 
-## No hotspot when you're away from home
-
-```bash
-journalctl -u pet-hotspot -b    # "Wi-Fi: connected", "hotspot" or "offline" for this boot
-```
-
-It only waits for a known network at startup: reboot to try again, or start it from the
-menu (**Network › Start hotspot**). The Ethernet cable always works as a way in.
-
 ## Start the pet over
 
 Its whole life is in one folder. To start fresh (it forgets everything!):
@@ -107,4 +98,4 @@ sudo systemctl start pet-screen
 Raspberry Pi OS can be reinstalled on the SD card, and then the setup scripts make
 it a pi-pet again (it takes about half an hour). Your music and files would be gone,
 so copy anything you care about first. The steps are in the [builder notes](builder-notes.md).
-That's also a good reason to put your changes on GitHub ([Mission 10](../missions/10-git.md)).
+That's also a good reason to put your changes on GitHub ([Mission 12](../missions/12-git.md)).

@@ -57,12 +57,6 @@ PISUGAR_PORT = 8423
 MPD_HOST = os.environ.get("PET_MPD_HOST", "localhost")
 MPD_PORT = 6600
 
-# Wi-Fi
-WIFI_IFACE = "wlan0"
-HOTSPOT_CONNECTION = "pi-pet-hotspot"
-HOTSPOT_SSID = "pi-pet"
-HOTSPOT_PSK_FILE = _env_path("PET_HOTSPOT_PSK", "/etc/pi-pet/hotspot.psk")
-
 # Display (Waveshare 2.13" V4: 250 x 122 pixels, black and white)
 SCREEN_W, SCREEN_H = 250, 122
 ROTATE_180 = os.environ.get("PET_ROTATE_180", "0") == "1"   # set if the screen is upside down

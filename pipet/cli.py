@@ -12,22 +12,16 @@ For the device:
     pet button single|double|long   what the PiSugar button runs (you can run it too!)
     pet screen                      run the e-ink screen (normally systemd does this)
     pet preview [DIR]               draw every screen to PNG files (works on a laptop)
-    pet wifi list                   saved Wi-Fi networks
-    sudo pet wifi add [SSID]        save a new network (asks for the password)
-    sudo pet wifi forget SSID       remove one
-    sudo pet wifi fallback          no known Wi-Fi within a minute? start the hotspot (run at boot)
     sudo pet pisugar-setup          point the PiSugar button at `pet button`
 """
 import argparse
-import getpass
 import json
-import os
 import sys
 import tempfile
 import time
 from pathlib import Path
 
-from pipet import config, events, net, pisugar
+from pipet import config, events, pisugar
 from pipet.pet import model
 
 
@@ -150,7 +144,6 @@ def cmd_screen(args) -> None:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     user = pwd.getpwnam(config.PET_USER)
     owner = (user.pw_uid, user.pw_gid)
-    # (The Wi-Fi hotspot safety net is its own service, pet-hotspot, not part of the screen.)
     App(EpdDisplay(), MpdPlayer(), RealSystem(uid=user.pw_uid), PetEngine(owner=owner)).run()
 
 
@@ -159,39 +152,6 @@ def cmd_preview(args) -> None:
     out = Path(args.dir)
     count = render_all(out)
     print(f"Saved {count} screens in {out.resolve()}/")
-
-
-def cmd_wifi(args) -> None:
-    if args.action == "list":
-        nets = net.saved_networks()
-        for n in nets:
-            print(f" {'*' if n.active else ' '} {n.ssid}")
-        if not nets:
-            print("No saved networks. Add one:  sudo pet wifi add")
-        return
-    if os.geteuid() != 0:
-        sys.exit("Changing Wi-Fi settings needs sudo:  sudo pet wifi " + args.action)
-    if args.action == "fallback":
-        # What pet-hotspot.service runs at boot: wait for a known network, else start the hotspot.
-        print("Wi-Fi:", net.hotspot_if_offline())
-    elif args.action == "add":
-        ssid = args.ssid or input("Network name (SSID): ").strip()
-        if not ssid:
-            sys.exit("No network name, nothing changed.")
-        # getpass hides what you type, and the password never ends up in your shell history.
-        password = getpass.getpass("Password (empty for an open network): ")
-        problem = net.password_problem(password)
-        if problem:
-            sys.exit(problem + " Nothing changed.")
-        if not net.add_network(ssid, password):
-            sys.exit("Could not save it (nothing changed). Check: nmcli connection show")
-        print(f"Saved {ssid!r}. The Pi joins it automatically when it's in range.")
-        if input("Join it now? [y/N] ").lower().startswith("y"):
-            print("Connected!" if net.connect(ssid) else "Not reachable right now.")
-    elif args.action == "forget":
-        if not args.ssid:
-            sys.exit('Which one?  sudo pet wifi forget "Network name"')
-        print(f"Removed {net.forget_network(args.ssid)} saved connection(s).")
 
 
 def cmd_pisugar_setup(_args) -> None:
@@ -221,10 +181,6 @@ def main(argv=None) -> None:
     pv = sub.add_parser("preview", help="render all screens to PNG")
     pv.add_argument("dir", nargs="?", default="preview")
     pv.set_defaults(fn=cmd_preview)
-    w = sub.add_parser("wifi", help="list, add or forget Wi-Fi networks")
-    w.add_argument("action", choices=["list", "add", "forget", "fallback"])
-    w.add_argument("ssid", nargs="?")
-    w.set_defaults(fn=cmd_wifi)
     sub.add_parser("pisugar-setup", help="configure PiSugar buttons").set_defaults(fn=cmd_pisugar_setup)
     args = p.parse_args(argv)
     try:

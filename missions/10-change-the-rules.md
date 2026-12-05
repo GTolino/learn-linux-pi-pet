@@ -1,4 +1,4 @@
-# Mission 08 · Change the rules
+# Mission 10 · Change the rules
 
 **Goal:** edit a config file and change how your pet behaves.
 
@@ -29,6 +29,6 @@ journalctl -u pet-screen -n 10       # if it doesn't start, you probably made a 
 **Add your own commands** to what it craves: `nano pipet/pet/curriculum.toml`,
 copy a line in a `[[tier]]` and change it.
 
-**Undo everything:** `git checkout pipet/pet/rules.toml` (more in [Mission 10](10-git.md)).
+**Undo everything:** `git checkout pipet/pet/rules.toml` (more in [Mission 12](12-git.md)).
 
 **You learned:** nano, config files, TOML, restarting a service after a change.

@@ -23,11 +23,9 @@
 | `pet-screen` | root | The pet, the screen, the menu | `systemctl status pet-screen` |
 | `mpd` | you | Plays music | `systemctl --user status mpd` |
 | `pisugar-server` | root | Talks to the battery, runs the button commands | `systemctl status pisugar-server` |
-| `pet-hotspot` | root | At startup: no known Wi-Fi after a minute? Starts the hotspot, then stops | `systemctl status pet-hotspot` |
-| NetworkManager | root | Wi-Fi, cable, hotspot | `nmcli device status` |
 
 Each one is a **systemd service**: systemd starts it when the Pi boots and
-restarts it if it crashes. [Mission 7](../missions/07-services.md) is all about them.
+restarts it if it crashes. [Mission 9](../missions/09-services.md) is all about them.
 
 The whole map (hardware, every connection, how to build your own things on it):
 [architecture.md](architecture.md).
@@ -73,7 +71,8 @@ writes it (so two programs never fight over it). When you run `pet name`, the
 | `pipet/ui/render.py` | Draws every screen (start here to change how things look!) |
 | `pipet/ui/app.py` | The screen program: buttons, menu, timers |
 | `pipet/ui/player.py` | Talks to MPD |
-| `pipet/pisugar.py`, `pipet/net.py` | Battery and Wi-Fi |
+| `pipet/pisugar.py` | Battery |
+| `pipet/ui/system.py` | Pi health, IP address, reboot and power off, for the screen |
 | `pipet/cli.py` | The `pet` command |
 | `config/shell/pet-hook.bash` | The shell hook |
 | `scripts/` | The setup scripts that made this SD card |

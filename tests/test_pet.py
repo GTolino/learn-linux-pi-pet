@@ -247,6 +247,7 @@ class Hook(unittest.TestCase):
                       "set -o history\n")
         subprocess.run(["bash", "--rcfile", str(rc), "-i"], input="\n".join(lines + ("exit",)) + "\n",
                        env={"HOME": str(home), "PATH": os.environ["PATH"], "TERM": "dumb"},
+                       cwd=home,                           # whatever it types runs in the temp folder
                        capture_output=True, text=True, timeout=20)
         log = home / ".local/state/pet/commands.log"
         return [parse_line(l) for l in log.read_text().splitlines()] if log.exists() else []
@@ -272,11 +273,11 @@ class Hook(unittest.TestCase):
     def test_text_in_quotes_stays_private(self):
         """Words inside quotes are never taken for command names (README: names only)."""
         evs = self.type_into_bash('echo "my password; hunter2"',
-                                  "git commit -m 'fix: x && secretthing'",
+                                  "echo 'fix: x && secretthing'",
                                   'echo "a | b"', "echo \"it's\" | wc -l",
                                   "cat <<EOF", "private words", "EOF")
         got = [(e.names, e.pipe) for e in evs]
-        self.assertEqual(got[:4], [(["echo"], False), (["git"], False), (["echo"], False),
+        self.assertEqual(got[:4], [(["echo"], False), (["echo"], False), (["echo"], False),
                                    (["echo", "wc"], True)])
         self.assertEqual(got[4][0], ["cat"])                   # a heredoc's text isn't commands
         self.assertEqual(len(evs), 5)

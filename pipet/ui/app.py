@@ -23,8 +23,7 @@ The menu tree (built in root_items() and friends):
     Previous track
     Playback ›         Shuffle, Repeat, Volume ›, Sleep timer ›
     Pet ›              Stats, Learned commands ›, What to try next, Achievements ›
-    Network ›          Status & IP, Saved networks ›, Start hotspot, Add a network
-    System ›           Pi health, Battery, Rescan music, Reboot ›
+    System ›           Pi health, Battery, IP address, Rescan music, Reboot ›
     Shut down ›
 """
 import queue
@@ -57,7 +56,6 @@ class App:
         self.message: Optional[tuple] = None     # (title, lines, footer)
         self.battery = None
         self.vitals = None
-        self.netstat = None
         self.sleep_at: Optional[float] = None    # sleep timer deadline (time.monotonic)
         self.last_press = time.monotonic()
         self.last_draw = 0.0
@@ -83,18 +81,6 @@ class App:
             self.vitals = self.sys.vitals(self.battery)
         except Exception:
             self.vitals = None
-        try:
-            self.netstat = self.sys.network()
-        except Exception:
-            self.netstat = None
-
-    def wifi_label(self) -> str:
-        n = self.netstat
-        if n is None:
-            return ""
-        if n.wifi == "off":
-            return "cable" if n.eth_ip else "offline"
-        return n.wifi
 
     def sleep_minutes_left(self) -> Optional[int]:
         if self.sleep_at is None:
@@ -113,8 +99,7 @@ class App:
         if self.menu.open:
             return render.menu(*self.menu.view(), self.battery)
         if self.view == "music":
-            return render.now_playing(self.status(), self.battery, self.wifi_label(),
-                                      self.sleep_minutes_left())
+            return render.now_playing(self.status(), self.battery, self.sleep_minutes_left())
         st = self.engine.state
         playing = self.status()
         m = self.engine.mood(self.clock(), self.vitals, playing.state == "play")
@@ -134,11 +119,6 @@ class App:
         self.menu.close()
         self.show_message(title, lines, footer="")
         self.final_since = time.monotonic()
-        self.draw()
-
-    def busy(self, title: str, line: str) -> None:
-        """Show a 'please wait' screen right now, before something slow."""
-        self.show_message(title, [f"*{line}"], footer="")
         self.draw()
 
     # --- buttons ------------------------------------------------------------
@@ -179,7 +159,6 @@ class App:
             Item("Previous track", action=lambda: do(self.player.previous(), CLOSE)),
             Item("Playback", children=self.playback_items),
             Item("Pet", children=self.pet_items),
-            Item("Network", children=self.network_items),
             Item("System", children=self.system_items),
             Item("Shut down", children=confirm("Yes, shut down", self.shutdown)),
         ]
@@ -283,66 +262,12 @@ class App:
         return [Item(("[x] " if key in got else "[ ] ") + title, action=lambda: BACK)
                 for key, title in model.ACHIEVEMENTS.items()]
 
-    # Network ----------------------------------------------------------------------
-    def network_items(self) -> List[Item]:
-        return [
-            Item("Status & IP address", action=self.show_network),
-            Item("Saved networks", children=self.saved_network_items),
-            Item("Start hotspot", action=self.start_hotspot),
-            Item("Add a network", action=self.how_to_add_network),
-        ]
-
-    def show_network(self):
-        self.refresh_sensors()
-        n = self.netstat
-        if n is None:
-            self.show_message("Network", ["Could not read network status"])
-            return NONE
-        if n.wifi == "hotspot":
-            lines = [f"*Hotspot: {config.HOTSPOT_SSID}", f"Password: {n.hotspot_password}"]
-        else:
-            lines = [f"*Wi-Fi: {n.wifi}", f"Wi-Fi IP: {n.wifi_ip or '-'}"]
-        if n.eth_ip or n.wifi == "off":
-            lines.append(f"Cable IP: {n.eth_ip or '-'}")
-        ip = n.wifi_ip or n.eth_ip
-        if ip:
-            lines.append(f"ssh {config.PET_USER}@{ip}")
-        self.show_message("Network", lines)
-        return NONE
-
-    def saved_network_items(self) -> List[Item]:
-        nets = self.sys.saved_networks()
-        if not nets:
-            return [Item("None saved yet", action=self.how_to_add_network)]
-        return [Item(("• " if n.active else "  ") + n.ssid, action=lambda n=n: self.join(n))
-                for n in nets]
-
-    def join(self, n):
-        self.busy("Network", f"Joining {n.ssid}...")
-        ok = self.sys.connect(n.name)
-        self.refresh_sensors()
-        self.show_message("Network", [f"*Joined {n.ssid}" if ok else f"*{n.ssid} not reachable",
-                                      f"IP: {self.netstat.wifi_ip}" if ok and self.netstat else
-                                      "Out of range, or wrong password?"])
-        return NONE
-
-    def start_hotspot(self):
-        self.busy("Network", "Starting hotspot...")
-        if self.sys.start_hotspot():
-            return self.show_network()
-        self.show_message("Network", ["*Hotspot failed", "journalctl -u NetworkManager"])
-        return NONE
-
-    def how_to_add_network(self):
-        self.show_message("Add a network", ["*From a terminal:", "sudo pet wifi add",
-                                            "Typing passwords with one", "button would take forever!"])
-        return NONE
-
     # System -----------------------------------------------------------------------
     def system_items(self) -> List[Item]:
         return [
             Item("Pi health", action=self.show_health),
             Item("Battery", action=self.show_battery),
+            Item("IP address", action=self.show_address),
             Item("Rescan music folder", action=self.rescan),
             Item("Reboot", children=confirm("Yes, reboot", self.reboot)),
         ]
@@ -372,6 +297,19 @@ class App:
             lines = [f"*{b.percent}%", "Charging (cable plugged in)" if b.plugged else "On battery",
                      "Web page: http://<ip>:8421"]
         self.show_message("Battery", lines)
+        return NONE
+
+    def show_address(self):
+        """How to reach the Pi from a laptop with SSH. It only reads the address."""
+        try:
+            addrs, host = self.sys.addresses(), self.sys.hostname()
+        except Exception:
+            addrs, host = [], "pi-pet"
+        names = {"wlan0": "Wi-Fi", "eth0": "Cable"}
+        lines = [f"*ssh {config.PET_USER}@{host}.local"]
+        lines += [f"{names.get(iface, iface)}: {ip}" for iface, ip in addrs[:2]]
+        lines.append(f"or: ssh {config.PET_USER}@{addrs[0][1]}" if addrs else "Not on a network right now")
+        self.show_message("IP address", lines)
         return NONE
 
     def rescan(self):

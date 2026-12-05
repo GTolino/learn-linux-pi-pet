@@ -30,8 +30,8 @@ ssh yourname@pi-pet.local
 
 Type `yes` the first time (it's asking if you trust this computer), then your
 password. If `pi-pet.local` isn't found, find the Pi's IP address on the pet's
-screen: hold the button → **Network › Status & IP address**.
-More in [05 Access & Wi-Fi](05-access-and-wifi.md).
+screen: hold the button → **System › IP address**.
+More in [05 Getting in](05-getting-in.md).
 
 ## Say hi
 

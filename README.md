@@ -21,6 +21,7 @@ how the Raspberry Pi is doing: temperature, CPU, processes, battery.
 
 ## Start here
 
+0. [Your journey](docs/your-journey.md): how to learn this, and what you can build
 1. [00 Hardware](docs/00-hardware.md): what's in the box
 2. [01 Assembly](docs/01-assembly.md): put it together
 3. [02 First boot](docs/02-first-boot.md): log in, open a terminal, type `pet`
@@ -32,23 +33,25 @@ Then keep reading the docs and doing missions in any order you like.
 |---|---|
 | [03 Meet your pet](docs/03-meet-your-pet.md) | How it eats, moods, levels, fainting |
 | [04 Music](docs/04-music.md) | Adding songs, the button, music from the terminal |
-| [05 Access & Wi-Fi](docs/05-access-and-wifi.md) | Desktop, SSH, new Wi-Fi networks, the hotspot |
+| [05 Getting in](docs/05-getting-in.md) | The desktop, SSH from a laptop, the cable |
 | [06 Recovery](docs/06-recovery.md) | When something doesn't work |
 | [07 How it works](docs/07-how-it-works.md) | The code, the services, how the pet hears you |
 
 | Missions | You learn |
 |---|---|
-| [01 Say hi](missions/01-say-hi.md) | The terminal, `pet`, your first commands |
+| [01 Say hi](missions/01-say-hi.md) | The terminal, `pet`, keyboard superpowers, exit codes |
 | [02 Feed it](missions/02-feed-it.md) | Moving around: `pwd`, `ls`, `cd`, `cat`, `man` |
 | [03 Find its brain](missions/03-find-its-brain.md) | Hidden files, `tail -f`, JSON |
-| [04 Pipes](missions/04-pipes.md) | `|`, `>`, `grep`, `sort`, `wc` |
-| [05 DJ from the terminal](missions/05-dj.md) | `mpc`, services that run as you |
-| [06 Pi doctor](missions/06-pi-doctor.md) | `htop`, processes, temperature, `kill` |
-| [07 Services](missions/07-services.md) | `systemctl`, `journalctl`, logs |
-| [08 Change the rules](missions/08-change-the-rules.md) | Editing config with `nano` |
-| [09 Draw a face](missions/09-draw-a-face.md) | Python, Pillow, your first code change |
-| [10 Git](missions/10-git.md) | Saving your changes with git, GitHub |
-| [11 Your network](missions/11-your-network.md) | IP addresses, `ping`, `ip`, `ss` |
+| [04 Pipes](missions/04-pipes.md) | `\|`, `>`, `grep`, `sort`, `wc` |
+| [05 Install new programs](missions/05-install-programs.md) | `apt`, `sudo`, being careful as root |
+| [06 Your first script](missions/06-first-script.md) | Scripts, permissions, `chmod`, variables, loops |
+| [07 DJ from the terminal](missions/07-dj.md) | `mpc`, services that run as you |
+| [08 Pi doctor](missions/08-pi-doctor.md) | `htop`, processes, temperature, `kill` |
+| [09 Services](missions/09-services.md) | `systemctl`, `journalctl`, your own timer |
+| [10 Change the rules](missions/10-change-the-rules.md) | Editing config files with `nano` |
+| [11 Draw a face](missions/11-draw-a-face.md) | Python, your first code change |
+| [12 Git](missions/12-git.md) | Saving your work with git, GitHub |
+| [13 Your network](missions/13-your-network.md) | IP addresses, `ping`, `ip`, `ss` |
 
 ## Privacy: what the pet sees
 

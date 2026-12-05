@@ -74,7 +74,7 @@ commands = [
   { name = "ip",      hint = "your network addresses",         try = "ip a" },
   { name = "ping",    hint = "is that computer there?",        try = "ping -c 3 raspberrypi.com" },
   { name = "curl",    hint = "fetch something from the web",   try = "curl wttr.in" },
-  { name = "nmcli",   hint = "Wi-Fi from the terminal",        try = "nmcli device wifi list" },
+  { name = "hostname", hint = "the Pi's name and address",     try = "hostname -I" },
   { name = "ssh",     hint = "log in to another computer",     try = "ssh you@laptop" },
   { name = "scp",     hint = "copy files between computers",   try = "scp song.mp3 pi@pet:Music/" },
   { name = "mpc",     hint = "control the music",              try = "mpc next" },

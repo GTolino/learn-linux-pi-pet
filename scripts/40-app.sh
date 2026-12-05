@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The pi-pet code: Python environment, display driver, `pet` command, the
-# services (pet-screen, pet-hotspot), the hotspot password and the PiSugar button.
+# The pi-pet code: Python environment, display driver, `pet` command, the screen
+# service and the PiSugar button.
 source "$(dirname "$0")/lib.sh"
 require_root
 
@@ -26,26 +26,16 @@ PET_USER=$PET_USER
 PET_ROTATE_180=${ROTATE_180:-0}
 EOF2
 
-step "Hotspot password (used when no known Wi-Fi is around)"
-mkdir -p /etc/pi-pet
-if [[ ! -f /etc/pi-pet/hotspot.psk ]]; then
-  words=(kiwi mango pixel orbit comet tiger lemon rocket panda delta nova echo)
-  printf '%s-%s-%02d\n' "${words[RANDOM % 12]}" "${words[RANDOM % 12]}" $((RANDOM % 100)) > /etc/pi-pet/hotspot.psk
-  chmod 644 /etc/pi-pet/hotspot.psk
-fi
-note "Hotspot: pi-pet / $(cat /etc/pi-pet/hotspot.psk)"
-
 step "The pet's home: $USER_HOME/.local/state/pet"
 as_user mkdir -p "$USER_HOME/.local/state/pet"
 
 step "Repo belongs to $PET_USER (so she can edit it and git commit)"
 chown -R "$PET_USER": "$REPO_DIR"
 
-step "Services: pet-screen (the pet) and pet-hotspot (the Wi-Fi safety net, runs at boot)"
-install -m 644 "$REPO_DIR/config/systemd/pet-screen.service" \
-               "$REPO_DIR/config/systemd/pet-hotspot.service" /etc/systemd/system/
+step "Screen service"
+install -m 644 "$REPO_DIR/config/systemd/pet-screen.service" /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable pet-screen.service pet-hotspot.service
+systemctl enable pet-screen.service
 if [[ -e /dev/spidev0.0 ]]; then
   systemctl restart pet-screen.service
 else

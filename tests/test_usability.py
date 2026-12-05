@@ -73,7 +73,7 @@ def truncated(text, size, max_w, bold=False) -> bool:
 
 
 ROOT = ["Now playing", "Library", "Playlists", "Previous track", "Playback", "Pet",
-        "Network", "System", "Shut down"]
+        "System", "Shut down"]
 
 
 class Usability(unittest.TestCase):

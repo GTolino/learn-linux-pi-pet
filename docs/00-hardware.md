@@ -14,7 +14,7 @@
 
 To use the desktop you also need a screen with HDMI, a USB keyboard and a USB mouse.
 You don't *need* them: you can do everything from a laptop over SSH
-([05 Access & Wi-Fi](05-access-and-wifi.md)).
+([05 Getting in](05-getting-in.md)).
 
 ## Who uses which pins
 

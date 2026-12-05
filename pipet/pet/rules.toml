@@ -1,6 +1,6 @@
 # The pet's game rules. Change a number, then restart the screen:
 #   sudo systemctl restart pet-screen
-# (Mission 08 is about exactly this.)
+# (Mission 10 is about exactly this.)
 
 [food]                       # food goes up when you run commands in the terminal
 max = 100

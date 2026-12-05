@@ -1,4 +1,4 @@
-# Mission 11 · Your network
+# Mission 13 · Your network
 
 **Goal:** understand how your Pi talks to other computers. Only explore networks you
 own or have permission to look at, like your home network.
@@ -33,9 +33,11 @@ curl -s https://example.com | head
 ```
 
 **Challenges**
-- From your laptop, `ping pi-pet.local`. What's its IP?
-- Which network is the Pi on right now? `nmcli device status`
-- Start the hotspot from the e-ink menu, connect your phone, and look at `ip addr` again.
-  What's new?
+- From your laptop, `ping pi-pet.local`. Is the IP the same as `hostname -I` on the Pi?
+  (The pet shows it too: hold the button, **System › IP address**.)
+- Find your phone's IP in its Wi-Fi settings. Which part is the same as the Pi's?
+  That's the part that means "this home network".
+- `ping -c 3 1.1.1.1` and `ping -c 3 one.one.one.one` reach the same computer. What does
+  the second one need first? (Hint: DNS.)
 
 **You learned:** IP addresses, interfaces, routes, DNS, ports, `ping`, `ip`, `ss`, `curl`.
