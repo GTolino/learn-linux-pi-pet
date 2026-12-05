@@ -23,10 +23,14 @@
 | `pet-screen` | root | The pet, the screen, the menu | `systemctl status pet-screen` |
 | `mpd` | you | Plays music | `systemctl --user status mpd` |
 | `pisugar-server` | root | Talks to the battery, runs the button commands | `systemctl status pisugar-server` |
+| `pet-hotspot` | root | At startup: no known Wi-Fi after a minute? Starts the hotspot, then stops | `systemctl status pet-hotspot` |
 | NetworkManager | root | Wi-Fi, cable, hotspot | `nmcli device status` |
 
 Each one is a **systemd service**: systemd starts it when the Pi boots and
 restarts it if it crashes. [Mission 7](../missions/07-services.md) is all about them.
+
+The whole map (hardware, every connection, how to build your own things on it):
+[architecture.md](architecture.md).
 
 ## How the pet hears you
 
@@ -37,7 +41,8 @@ variable `PROMPT_COMMAND`. We put a small function there, `__pet_hook`. It:
 2. skips it if it's the same history number as last time (empty Enter, or a
    command starting with a space, which bash leaves out of history),
 3. keeps only the **command names** of each part of the line, so
-   `sudo apt install cowsay && cowsay hi > out.txt` becomes `apt cowsay`,
+   `sudo apt install cowsay && cowsay hi > out.txt` becomes `apt cowsay`
+   (anything inside quotes is ignored, so `echo "a | b"` is just `echo`),
 4. writes one line: time, exit code, flags (`p` pipe, `r` redirect, `s` sudo), names.
 
 Read it yourself: `less /etc/pi-pet/pet-hook.bash`. It's loaded by a line at the

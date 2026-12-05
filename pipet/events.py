@@ -40,7 +40,8 @@ class Listener:
     def receive(self) -> str:
         """Block until an event arrives."""
         data, _ = self.sock.recvfrom(512)
-        return data.decode().strip()
+        # errors="replace": a garbled message must not stop the screen hearing the button
+        return data.decode(errors="replace").strip()
 
     def close(self) -> None:
         self.sock.close()

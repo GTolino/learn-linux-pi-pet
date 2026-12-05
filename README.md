@@ -70,6 +70,8 @@ sudo reboot
 ```
 
 Everything else, including the bench-test checklist: [builder notes](docs/builder-notes.md).
+How it all fits together (hardware, services, boundaries, growing past the pet):
+[architecture](docs/architecture.md).
 
 ## Thanks
 

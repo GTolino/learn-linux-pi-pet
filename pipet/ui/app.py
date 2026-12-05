@@ -384,8 +384,15 @@ class App:
         self.sys.reboot()
         return NONE
 
+    def pause_music(self) -> None:
+        """Pause if MPD is there. If it isn't, there's nothing to pause: carry on."""
+        try:
+            self.player.pause()
+        except Exception:
+            pass
+
     def shutdown(self):
-        self.player.pause()
+        self.pause_music()            # MPD being broken must never block shutting down
         self.finish("Goodbye", ["*Shutting down...", "Wait 15 seconds, then it is", "safe to switch off."])
         self.sys.poweroff()
         return NONE
@@ -402,7 +409,7 @@ class App:
             return
         if self.sleep_at and mono >= self.sleep_at:
             self.sleep_at = None
-            self.player.pause()
+            self.pause_music()
         if mono - self.last_press >= config.MENU_TIMEOUT:
             self.menu.close()
             self.message = None

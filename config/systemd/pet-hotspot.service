@@ -1,0 +1,20 @@
+# The Wi-Fi safety net. At boot, it gives saved Wi-Fi networks a minute to
+# connect; if none did, it starts the "pi-pet" hotspot so a laptop or phone can
+# still reach the Pi. Then it exits (so "inactive (dead)" afterwards is normal).
+#   systemctl status pet-hotspot      what happened at this boot
+#   journalctl -u pet-hotspot         "Wi-Fi: connected", "hotspot" or "offline"
+#
+# It is separate from pet-screen on purpose: stop or replace the pet, and you
+# can still get into your Pi from anywhere.
+[Unit]
+Description=pi-pet: start a hotspot if no known Wi-Fi is around
+Wants=NetworkManager.service
+After=NetworkManager.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/pet wifi fallback
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

@@ -4,7 +4,7 @@
 
 | Part | Notes |
 |---|---|
-| Raspberry Pi 3B+ | 4-core ARM CPU, 1 GB RAM, Wi-Fi, Bluetooth, Ethernet, HDMI, 4 USB |
+| Raspberry Pi 3 (Model B or B+) | 4-core ARM CPU, 1 GB RAM, Wi-Fi, Bluetooth, Ethernet, HDMI, 4 USB. The 3B's Wi-Fi only sees 2.4 GHz networks |
 | Waveshare 2.13" e-Paper HAT **V4** | 250 × 122 pixels, black & white. The version matters: V3 and V4 need different drivers |
 | PiSugar 2 Pro | 5000 mAh battery, real-time clock, one button. Charges over USB-C |
 | microSD card | Already set up. Don't format it! (If you do: [06 Recovery](06-recovery.md)) |

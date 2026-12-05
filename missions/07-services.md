@@ -8,6 +8,7 @@ starts at boot and keeps running.
 ```bash
 systemctl status pet-screen       # the pet
 systemctl status pisugar-server   # the battery
+systemctl status pet-hotspot      # the Wi-Fi safety net (it runs once at startup, then stops)
 systemctl --user status mpd       # the music (yours!)
 systemctl list-units --type=service --state=running
 ```

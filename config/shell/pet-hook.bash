@@ -23,7 +23,7 @@ if [[ -z ${__pet_last_num+set} ]]; then
 fi
 
 __pet_hook() {
-  local status=$? hist num line flags="" names
+  local status=$? hist num line parsed flags names
   hist=$(HISTTIMEFORMAT='' builtin history 1)
   [[ $hist =~ ^[[:space:]]*([0-9]+)[*[:space:]]+(.*)$ ]] || return 0
   num=${BASH_REMATCH[1]}
@@ -33,11 +33,22 @@ __pet_hook() {
   [[ $num == "$__pet_last_num" ]] && return 0
   __pet_last_num=$num
 
-  [[ $line =~ (^|[^|])\|([^|]|$) ]] && flags+=p     # a pipe |  (but not ||)
-  [[ $line == *'>'* ]] && flags+=r                  # a redirect > or >>
-  names=$(printf '%s\n' "$line" | awk '{
-      gsub(/\|\||&&|;|\|/, "\n")                     # split into the separate commands
-      n = split($0, parts, "\n"); out = ""; s = 0
+  # awk prints "flags<TAB>names". It only looks at the first line (the rest of a
+  # multi-line command can be the text of a heredoc), and it blanks out
+  # everything inside quotes first, so `echo "a | b; secret"` is just `echo`.
+  parsed=$(printf '%s\n' "${line%%$'\n'*}" | awk -v q="'" '{
+      bare = ""; quote = ""
+      for (k = 1; k <= length($0); k++) {
+        ch = substr($0, k, 1)
+        if (quote != "") { if (ch == quote) { quote = ""; bare = bare ch }; continue }
+        if (ch == q || ch == "\"") quote = ch
+        bare = bare ch
+      }
+      flags = ""
+      if ((" " bare " ") ~ /[^|]\|[^|]/) flags = flags "p"   # a pipe |  (but not ||)
+      if (index(bare, ">")) flags = flags "r"                 # a redirect > or >>
+      gsub(/\|\||&&|\|&|;|\|/, "\n", bare)                   # split into the separate commands
+      n = split(bare, parts, "\n"); out = ""; s = 0
       for (i = 1; i <= n; i++) {
         m = split(parts[i], w, /[ \t]+/); j = 1
         while (j <= m && (w[j] == "" || w[j] ~ /^[A-Za-z_][A-Za-z0-9_]*=/ || w[j] == "(" || w[j] == "{")) j++
@@ -49,9 +60,10 @@ __pet_hook() {
         gsub(/[^A-Za-z0-9._+-]/, "", c)
         if (c != "") out = out (out == "" ? "" : " ") c
       }
-      print out (s ? "\ts" : "")
+      printf "%s\t%s\n", flags (s ? "s" : ""), out
     }')
-  if [[ $names == *$'\t's ]]; then flags+=s; names=${names%$'\t's}; fi
+  flags=${parsed%%$'\t'*}
+  names=${parsed#*$'\t'}
   [[ -z $names ]] && return 0
   [[ -d ${__pet_log%/*} ]] || mkdir -p "${__pet_log%/*}" 2>/dev/null || return 0
   printf '%s\t%s\t%s\t%s\n' "${EPOCHSECONDS:-$(date +%s)}" "$status" "$flags" "$names" >> "$__pet_log" 2>/dev/null

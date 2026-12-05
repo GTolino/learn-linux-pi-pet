@@ -35,7 +35,8 @@ def _wifi_state() -> str:
 def hotspot_if_offline(wait_seconds: int = 60) -> str:
     """At boot: give saved networks time to connect; if none did, start the hotspot.
 
-    Returns 'connected', 'hotspot' or 'offline'. Runs in the background.
+    Returns 'connected', 'hotspot' or 'offline'. Run at boot by pet-hotspot.service
+    (`pet wifi fallback`), on its own, so it keeps working even without the pet.
     """
     deadline = time.monotonic() + wait_seconds
     while time.monotonic() < deadline:
@@ -64,9 +65,10 @@ def start_hotspot() -> bool:
 
 @dataclass
 class SavedNetwork:
-    name: str          # NetworkManager's name for the connection
+    name: str          # NetworkManager's name for the connection (Raspberry Pi Imager's is "preconfigured")
     ssid: str          # the network's real name
     active: bool
+    uuid: str = ""     # NetworkManager's unique id: two connections can have the same name
 
 
 def _terse_fields(line: str) -> List[str]:
@@ -74,15 +76,19 @@ def _terse_fields(line: str) -> List[str]:
     return [f.replace("\\:", ":").replace("\\\\", "\\") for f in re.split(r"(?<!\\):", line)]
 
 
+def _ssid_of(connection: str) -> str:
+    """The Wi-Fi network name a saved connection joins ('' if unknown)."""
+    return _run("nmcli", "-g", "802-11-wireless.ssid", "connection", "show", connection).stdout.strip()
+
+
 def saved_networks() -> List[SavedNetwork]:
-    out = _run("nmcli", "-t", "-f", "NAME,TYPE,ACTIVE", "connection", "show").stdout
+    out = _run("nmcli", "-t", "-f", "NAME,UUID,TYPE,ACTIVE", "connection", "show").stdout
     nets = []
     for line in out.splitlines():
-        name, kind, active = (_terse_fields(line) + ["", "", ""])[:3]
+        name, uuid, kind, active = (_terse_fields(line) + ["", "", "", ""])[:4]
         if kind != "802-11-wireless" or name == config.HOTSPOT_CONNECTION:
             continue
-        ssid = _run("nmcli", "-g", "802-11-wireless.ssid", "connection", "show", name).stdout.strip()
-        nets.append(SavedNetwork(name, ssid or name, active == "yes"))
+        nets.append(SavedNetwork(name, _ssid_of(uuid or name) or name, active == "yes", uuid))
     return nets
 
 
@@ -90,20 +96,38 @@ def connect(name: str) -> bool:
     return _run("nmcli", "--wait", "30", "connection", "up", name).returncode == 0
 
 
+def password_problem(password: str) -> Optional[str]:
+    """Why NetworkManager would refuse this Wi-Fi password, or None if it's fine.
+    WPA passwords are 8 to 63 characters (or exactly 64 hex digits). Empty = open network."""
+    if not password or 8 <= len(password) <= 63:
+        return None
+    if len(password) == 64 and all(c in "0123456789abcdefABCDEF" for c in password):
+        return None
+    return f"Wi-Fi passwords are 8 to 63 characters; that one has {len(password)}."
+
+
 def add_network(ssid: str, password: str) -> bool:
-    forget_network(ssid)   # replace it if it already exists
+    """Save a network. If one with this name is already saved, it's replaced, but only
+    once the new one is safely added: a typo never leaves the Pi without its Wi-Fi."""
+    if not ssid or password_problem(password):
+        return False
+    old = [n for n in saved_networks() if ssid in (n.ssid, n.name)]
     cmd = ["nmcli", "connection", "add", "type", "wifi", "ifname", config.WIFI_IFACE,
            "con-name", ssid, "ssid", ssid, "connection.autoconnect", "yes"]
     if password:
         cmd += ["wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", password]
-    return _run(*cmd).returncode == 0
+    if _run(*cmd).returncode != 0:
+        return False
+    for n in old:
+        _run("nmcli", "connection", "delete", n.uuid or n.name)
+    return True
 
 
 def forget_network(ssid: str) -> int:
     gone = 0
     for n in saved_networks():
         if ssid in (n.ssid, n.name):
-            gone += _run("nmcli", "connection", "delete", n.name).returncode == 0
+            gone += _run("nmcli", "connection", "delete", n.uuid or n.name).returncode == 0
     return gone
 
 
@@ -129,9 +153,10 @@ def status() -> NetStatus:
     active = _run("nmcli", "-t", "-f", "NAME,DEVICE", "connection", "show", "--active").stdout
     wifi = "off"
     for line in active.splitlines():
-        name, _, dev = line.rpartition(":")
+        name, dev = (_terse_fields(line) + ["", ""])[:2]
         if dev == config.WIFI_IFACE:
-            wifi = "hotspot" if name == config.HOTSPOT_CONNECTION else name
+            # show the network's real name, not the connection's ("preconfigured")
+            wifi = "hotspot" if name == config.HOTSPOT_CONNECTION else _ssid_of(name) or name
     psk = None
     if wifi == "hotspot":
         try:

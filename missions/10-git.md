@@ -33,8 +33,16 @@ Broke something? Go back to the last commit for one file:
 git checkout pipet/pet/rules.toml
 ```
 
-**GitHub**: make a free account on github.com, create an empty repository
-called `pi-pet`, and follow its instructions for "push an existing repository".
+**GitHub**: make a free account on github.com and create an empty repository
+called `pi-pet`. This copy already remembers where it was downloaded from (a
+**remote** called `origin`: see it with `git remote -v`). Rename that one first, so
+the name is free for yours:
+
+```bash
+git remote rename origin upstream
+```
+
+Then follow GitHub's instructions for "push an existing repository".
 You'll need a key: `ssh-keygen`, then add `~/.ssh/id_ed25519.pub` in
 GitHub → Settings → SSH keys. Now your work is safe even if the SD card isn't.
 

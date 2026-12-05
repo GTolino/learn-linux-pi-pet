@@ -269,6 +269,21 @@ class Hook(unittest.TestCase):
         self.assertEqual(len(evs), 6, "leading-space command or empty Enter was logged")
         self.assertNotIn("secret", str(got))
 
+    def test_text_in_quotes_stays_private(self):
+        """Words inside quotes are never taken for command names (README: names only)."""
+        evs = self.type_into_bash('echo "my password; hunter2"',
+                                  "git commit -m 'fix: x && secretthing'",
+                                  'echo "a | b"', "echo \"it's\" | wc -l",
+                                  "cat <<EOF", "private words", "EOF")
+        got = [(e.names, e.pipe) for e in evs]
+        self.assertEqual(got[:4], [(["echo"], False), (["git"], False), (["echo"], False),
+                                   (["echo", "wc"], True)])
+        self.assertEqual(got[4][0], ["cat"])                   # a heredoc's text isn't commands
+        self.assertEqual(len(evs), 5)
+        log = str(got)
+        for word in ("hunter2", "secretthing", "private", "words"):
+            self.assertNotIn(word, log)
+
 
 class Log(unittest.TestCase):
     def test_reads_only_new_and_complete_lines(self):

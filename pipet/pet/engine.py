@@ -38,16 +38,30 @@ class PetEngine:
     def load(self, now: float) -> model.PetState:
         try:
             return model.PetState.from_dict(json.loads(self.state_file.read_text()))
-        except (OSError, ValueError, TypeError):
-            return model.PetState(born=now, food=self.rules["food"]["start"],
-                                  fun=self.rules["fun"]["start"], last_activity_at=now,
-                                  last_tick=now)
+        except FileNotFoundError:
+            pass                                  # no brain yet: a brand-new pet
+        except (OSError, ValueError, TypeError, AttributeError) as e:
+            # A broken brain (a typo after editing it by hand?). Never overwrite it:
+            # keep it next to the new one, so it can be fixed and put back.
+            backup = self.state_file.with_name(f"state.broken-{int(now)}.json")
+            try:
+                os.replace(self.state_file, backup)
+                print(f"Couldn't read {self.state_file} ({e}). Kept it as {backup}; "
+                      f"starting a new pet.", flush=True)
+            except OSError:
+                pass
+        return model.PetState(born=now, food=self.rules["food"]["start"],
+                              fun=self.rules["fun"]["start"], last_activity_at=now,
+                              last_tick=now)
 
     def save(self) -> None:
         self.state.log_offset, self.state.log_inode = self.log.offset, self.log.inode
         self.state_file.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.state_file.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.state.to_dict(), indent=2, sort_keys=True))
+        with open(tmp, "w") as f:
+            f.write(json.dumps(self.state.to_dict(), indent=2, sort_keys=True))
+            f.flush()
+            os.fsync(f.fileno())                  # really on the SD card, even if the power goes
         if self.owner:
             for p in (tmp, self.state_file.parent):
                 try:

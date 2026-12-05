@@ -46,7 +46,7 @@ If `pet button single` works but the real button doesn't, open the PiSugar web p
 `http://pi-pet.local:8421`. Under the button settings, *single/double/long tap*
 should be turned on and run `/usr/local/bin/pet button single` (and `double`, `long`).
 
-## Battery shows "?"
+## Battery shows "--%"
 
 ```bash
 systemctl status pisugar-server
@@ -59,6 +59,38 @@ echo "get battery" | nc -q 1 127.0.0.1 8423
 sudo nano /etc/default/pi-pet        # change PET_ROTATE_180=0 to 1
 sudo systemctl restart pet-screen
 ```
+
+## The pet forgot everything
+
+If the screen program can't read the pet's brain (a typo after editing `state.json`
+by hand, or the power went at a bad moment), it never throws it away. It renames it
+and starts a new pet:
+
+```bash
+ls ~/.local/state/pet/                  # state.broken-1733412000.json = the old brain
+journalctl -u pet-screen | grep broken  # what was wrong with it
+```
+
+Fix the mistake in that file (`nano`, the error says which line), then put it back.
+Use your file's real name (press Tab to complete it):
+
+```bash
+sudo systemctl stop pet-screen
+cd ~/.local/state/pet
+python3 -m json.tool state.broken-1733412000.json > /dev/null && mv state.broken-1733412000.json state.json
+sudo systemctl start pet-screen
+```
+
+`python3 -m json.tool` checks the JSON first, and `&&` means `mv` only runs if it's valid.
+
+## No hotspot when you're away from home
+
+```bash
+journalctl -u pet-hotspot -b    # "Wi-Fi: connected", "hotspot" or "offline" for this boot
+```
+
+It only waits for a known network at startup: reboot to try again, or start it from the
+menu (**Network › Start hotspot**). The Ethernet cable always works as a way in.
 
 ## Start the pet over
 

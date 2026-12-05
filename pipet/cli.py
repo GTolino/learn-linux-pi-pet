@@ -15,6 +15,7 @@ For the device:
     pet wifi list                   saved Wi-Fi networks
     sudo pet wifi add [SSID]        save a new network (asks for the password)
     sudo pet wifi forget SSID       remove one
+    sudo pet wifi fallback          no known Wi-Fi within a minute? start the hotspot (run at boot)
     sudo pet pisugar-setup          point the PiSugar button at `pet button`
 """
 import argparse
@@ -142,7 +143,6 @@ def cmd_screen(args) -> None:
         return
     import pwd
     import signal
-    import threading
     from pipet.ui.display import EpdDisplay
     from pipet.ui.player import MpdPlayer
     from pipet.ui.system import RealSystem
@@ -150,8 +150,7 @@ def cmd_screen(args) -> None:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     user = pwd.getpwnam(config.PET_USER)
     owner = (user.pw_uid, user.pw_gid)
-    # No known Wi-Fi after a minute? Start the hotspot so a phone can still reach the Pi.
-    threading.Thread(target=net.hotspot_if_offline, daemon=True).start()
+    # (The Wi-Fi hotspot safety net is its own service, pet-hotspot, not part of the screen.)
     App(EpdDisplay(), MpdPlayer(), RealSystem(uid=user.pw_uid), PetEngine(owner=owner)).run()
 
 
@@ -172,12 +171,20 @@ def cmd_wifi(args) -> None:
         return
     if os.geteuid() != 0:
         sys.exit("Changing Wi-Fi settings needs sudo:  sudo pet wifi " + args.action)
-    if args.action == "add":
+    if args.action == "fallback":
+        # What pet-hotspot.service runs at boot: wait for a known network, else start the hotspot.
+        print("Wi-Fi:", net.hotspot_if_offline())
+    elif args.action == "add":
         ssid = args.ssid or input("Network name (SSID): ").strip()
+        if not ssid:
+            sys.exit("No network name, nothing changed.")
         # getpass hides what you type, and the password never ends up in your shell history.
         password = getpass.getpass("Password (empty for an open network): ")
+        problem = net.password_problem(password)
+        if problem:
+            sys.exit(problem + " Nothing changed.")
         if not net.add_network(ssid, password):
-            sys.exit("Could not save it. Check: nmcli connection show")
+            sys.exit("Could not save it (nothing changed). Check: nmcli connection show")
         print(f"Saved {ssid!r}. The Pi joins it automatically when it's in range.")
         if input("Join it now? [y/N] ").lower().startswith("y"):
             print("Connected!" if net.connect(ssid) else "Not reachable right now.")
@@ -215,7 +222,7 @@ def main(argv=None) -> None:
     pv.add_argument("dir", nargs="?", default="preview")
     pv.set_defaults(fn=cmd_preview)
     w = sub.add_parser("wifi", help="list, add or forget Wi-Fi networks")
-    w.add_argument("action", choices=["list", "add", "forget"])
+    w.add_argument("action", choices=["list", "add", "forget", "fallback"])
     w.add_argument("ssid", nargs="?")
     w.set_defaults(fn=cmd_wifi)
     sub.add_parser("pisugar-setup", help="configure PiSugar buttons").set_defaults(fn=cmd_pisugar_setup)

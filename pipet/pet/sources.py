@@ -28,7 +28,10 @@ def parse_line(line: str) -> Optional[CommandEvent]:
         return None
     ts, code, flags, names = parts
     try:
-        return CommandEvent(ts=float(ts), exit_code=int(code), names=names.split(),
+        when = float(ts)
+        if not 0 <= when < 1e11:      # not a real time (nan, inf, year 5000...): skip it
+            return None
+        return CommandEvent(ts=when, exit_code=int(code), names=names.split(),
                             pipe="p" in flags, redirect="r" in flags, sudo="s" in flags)
     except ValueError:
         return None

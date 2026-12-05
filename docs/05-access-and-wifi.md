@@ -49,6 +49,7 @@ Behind all of them is **NetworkManager**. Its own command is `nmcli`, try
 If the Pi can't find any Wi-Fi it knows within a minute of starting up, it makes
 its **own** network called `pi-pet`. The password is on the e-ink screen:
 **Network › Status & IP address**. You can also start it by hand from **Network › Start hotspot**.
+The program that does this at startup is its own little service: `systemctl status pet-hotspot`.
 
 Connect your laptop or phone to `pi-pet`, then:
 
