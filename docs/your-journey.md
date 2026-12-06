@@ -22,7 +22,8 @@ more, you can switch it off and use the Pi for your own projects. That's the goa
 - **Keep notes.** A file like `~/notes.txt` with commands you liked. Future you will
   thank you.
 - **Save your work.** Once you start changing the code, use git
-  ([Mission 12](../missions/12-git.md)) so you can always go back.
+  ([Mission 12](../missions/12-git.md)) so you can always go back, and share what you
+  make on GitHub ([Mission 13](../missions/13-teamwork.md)).
 
 **Two rules for staying safe:**
 1. `sudo` means "do this as the boss". The computer stops asking "are you sure?".
@@ -39,7 +40,7 @@ No rush, and no tests. These are only suggestions:
 | Day 1 | [Put it together](01-assembly.md), [first boot](02-first-boot.md), [Mission 01](../missions/01-say-hi.md) |
 | First week | Missions [02](../missions/02-feed-it.md) to [04](../missions/04-pipes.md): moving around, the pet's brain, pipes. Read [03 Meet your pet](03-meet-your-pet.md) and [04 Music](04-music.md) |
 | Second week | Missions [05](../missions/05-install-programs.md) to [08](../missions/08-pi-doctor.md): installing things, your first script, music from the terminal, the Pi's health |
-| After that | Missions [09](../missions/09-services.md) to [13](../missions/13-your-network.md): services, changing the pet's rules and face, git, networks |
+| After that | Missions [09](../missions/09-services.md) to [14](../missions/14-your-network.md): services, changing the pet's rules and face, git, teamwork on GitHub, networks |
 | Then | Pick a project below. That's where it gets really fun |
 
 If something stops working: [06 Recovery](06-recovery.md). Curious how it all works

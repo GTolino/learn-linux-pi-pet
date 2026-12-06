@@ -77,6 +77,7 @@ writes it (so two programs never fight over it). When you run `pet name`, the
 | `config/shell/pet-hook.bash` | The shell hook |
 | `scripts/` | The setup scripts that made this SD card |
 | `tests/` | Checks that run on any computer: `python3 -m unittest discover -s tests -t .` |
+| `.github/` | The questions GitHub asks when you open a pull request or an issue ([Mission 13](../missions/13-teamwork.md)) |
 
 ## Where the Pi's health comes from
 

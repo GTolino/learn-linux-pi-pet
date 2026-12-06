@@ -2,31 +2,92 @@
 
 **Goal:** connect commands together. This is Linux's superpower.
 
-`|` (a **pipe**) sends the output of one command into the next one.
-`>` (a **redirect**) saves the output into a file (`>>` adds to the end).
+Most Linux commands do **one small job** well: count lines, find words, sort a list.
+The magic is that you can connect them, like LEGO bricks, to do big jobs.
+
+## Two new symbols
+
+Normally a command prints its **output** (the text it answers with) on the screen.
+You can send that output somewhere else:
+
+| Symbol | Name | Does |
+|---|---|---|
+| `\|` | **pipe** | sends the output into the **next command**, instead of the screen |
+| `>` | **redirect** | saves the output **into a file**. If the file exists, it's replaced! |
+| `>>` | redirect (append) | adds the output **at the end** of a file, keeping what was there |
+
+The `|` key is usually next to Enter or on the 1 key, with Shift (or AltGr).
+
+## Try them
+
+Type each line, read the output, then look at the explanation:
 
 ```bash
-ls /usr/bin | wc -l                       # how many programs are installed?
-ls /usr/bin | grep py                     # only the ones with "py" in the name
+ls /usr/bin | wc -l
+```
+`ls /usr/bin` lists the programs installed. Instead of printing that huge list, the
+pipe hands it to `wc -l`. `wc` means "word count", and `-l` means "count lines".
+Answer: how many programs are installed.
+
+```bash
+ls /usr/bin | grep py
+```
+`grep` is a filter: it lets through only the lines that contain the word you give it.
+Here: only the programs with `py` in the name (lots of them are Python things).
+
+```bash
 cat /etc/os-release | grep NAME
-history | tail -5                         # your last 5 commands
-ls -l / > ~/root-folder.txt               # save it
+```
+The whole file goes into `grep`, which keeps only the lines with `NAME`.
+(`grep` is picky: `name` in small letters wouldn't match. `grep -i` ignores upper and lower case.)
+
+```bash
+history | tail -5
+```
+`history` lists every command you've typed. `tail -5` keeps the last 5.
+
+```bash
+ls -l / > ~/root-folder.txt
 cat ~/root-folder.txt
 ```
+The first line prints nothing! The output went into the file `root-folder.txt` in
+your home folder. `cat` shows it.
 
-Your pet loves pipes (bonus food, and an achievement for the first one of each).
+```bash
+echo "first line" > ~/test.txt
+echo "second line" >> ~/test.txt
+cat ~/test.txt
+```
+`>` started a new file, `>>` added to the end. Now run the first line again and
+`cat` the file: `>` threw away everything that was there.
 
-**Which commands do you use most?** The pet's log knows:
+Your pet loves pipes: bonus food, and a badge for your first pipe and your first redirect.
+
+## Which commands do you use most?
+
+The pet's log knows. This is a long one, five commands in a row:
 
 ```bash
 cut -f4 ~/.local/state/pet/commands.log | tr ' ' '\n' | sort | uniq -c | sort -n | tail
 ```
 
-Take it apart: run it piece by piece (first just `cut -f4 ...`, then add `| tr ...`,
-and so on) and see what each part does.
+Don't just copy it: **build it up piece by piece.** Run the first part, look at the
+output, then add the next part and run it again:
 
-**Challenges**
-- How many commands has your pet heard in total? (`wc -l`)
-- Save your top 10 commands into `~/top10.txt`.
+| Step | Command | What it does |
+|---|---|---|
+| 1 | `cut -f4 ~/.local/state/pet/commands.log` | keeps only the 4th column of each line (the command names). `-f` means "field" |
+| 2 | `... \| tr ' ' '\n'` | `tr` means "translate": it changes every space into a new line, so `ls grep` becomes two lines |
+| 3 | `... \| sort` | sorts the lines alphabetically, so the same names end up next to each other |
+| 4 | `... \| uniq -c` | squashes identical neighbouring lines into one, and `-c` counts them. (That's why it needed sorting first) |
+| 5 | `... \| sort -n` | sorts again, by number this time (`-n`), smallest first |
+| 6 | `... \| tail` | the last 10: your top 10! |
 
-**You learned:** `|`, `>`, `>>`, `grep`, `wc`, `sort`, `uniq`, `cut`, `tr`.
+## Challenges
+
+- How many commands has your pet heard in total? (Hint: count the lines of the log.)
+- Save your top 10 commands into `~/top10.txt` with `>`.
+- Find every command you've typed that used `ls`: `history | grep ls`
+
+**You learned:** output, `|`, `>`, `>>`, `grep`, `wc`, `sort`, `uniq`, `cut`, `tr`,
+`history`, and building a long command one step at a time.

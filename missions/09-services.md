@@ -1,40 +1,95 @@
 # Mission 09 · Services
 
-**Goal:** understand the programs that run by themselves.
+**Goal:** understand the programs that run by themselves, and make your own.
 
-A **service** is a program that **systemd** (the first program Linux starts, PID 1)
-starts at boot and keeps running.
+When the Pi switches on, nobody types `pet screen` or starts the music. Something
+starts them. That something is **systemd**: the very first program Linux runs
+(its PID is 1). It starts every **service** (a program that should always be
+running), restarts them if they crash, and stops them at shutdown.
+
+## Look at the services
 
 ```bash
-systemctl status pet-screen       # the pet
-systemctl status pisugar-server   # the battery
-systemctl --user status mpd       # the music (yours!)
-systemctl list-units --type=service --state=running
+systemctl status pet-screen
 ```
 
-Each one has a **unit file** that says how to run it:
+`systemctl` is how you talk to systemd. `status` shows something like:
+
+```
+● pet-screen.service - pi-pet: the pet and music on the e-ink screen
+     Loaded: loaded (/etc/systemd/system/pet-screen.service; enabled; ...)
+     Active: active (running) since Sat 2026-12-05 14:03:11 GMT; 2h ago
+   Main PID: 712 (pet)
+     Memory: 30.2M
+     ...
+Dec 05 14:03:12 pi-pet pet[712]: ...the last lines it printed...
+```
+
+| Line | Means |
+|---|---|
+| `●` green | running fine. Red means it crashed |
+| `Loaded: ... enabled` | where its settings file is, and `enabled` = it starts at boot |
+| `Active: active (running)` | it's running now, and since when |
+| `Main PID` | its process number ([Mission 08](08-pi-doctor.md)) |
+| the last lines | the newest things it said in its log |
+
+Press **q** to get your prompt back. Look at the others:
+
+```bash
+systemctl status pisugar-server   # the battery
+systemctl --user status mpd       # the music. --user: it's one of *your* services
+systemctl list-units --type=service --state=running   # every running service
+```
+
+## Unit files
+
+Each service has a **unit file**: a small text file that tells systemd how to run it.
 
 ```bash
 systemctl cat pet-screen
 ```
 
-**Logs**: what services say goes into the **journal**:
+The important lines: `ExecStart=` is the command it runs, `Restart=always` means
+"if it crashes, start it again", and `WantedBy=multi-user.target` means "start it
+at boot".
+
+## Logs
+
+Services don't have a window to print on. What they say goes into the **journal**,
+a big log that systemd keeps. `journalctl` reads it:
 
 ```bash
-journalctl -u pet-screen -n 20       # last 20 lines
-journalctl -u pet-screen -f          # live (Ctrl+C to stop)
-journalctl -b -p err                 # every error since boot
+journalctl -u pet-screen -n 20       # -u: only this service ("unit"). -n 20: the last 20 lines
+journalctl -u pet-screen -f          # -f: follow, live (Ctrl+C to stop)
+journalctl -b -p err                 # -b: since the last boot. -p err: only errors
 ```
 
-**Stop and start the pet** (needs `sudo`, the "do this as the administrator" command):
+When something doesn't work, the journal is the first place to look.
+
+## Stop and start the pet
+
+Changing system services needs `sudo` ([Mission 05](05-install-programs.md)):
 
 ```bash
-sudo systemctl stop pet-screen       # what happens to the screen? (e-ink keeps the picture!)
+sudo systemctl stop pet-screen       # what happens to the screen?
 sudo systemctl start pet-screen
 ```
 
-**Big challenge: your own service.** Make the Pi keep a diary by itself, every hour.
-It's three small files. First a script, like in [Mission 06](06-first-script.md):
+The e-ink keeps showing the last picture even when nothing is running: e-ink only
+needs power to *change* the picture.
+
+| Command | Does |
+|---|---|
+| `start` / `stop` | start or stop it now |
+| `restart` | stop then start (after you change its settings or code) |
+| `enable` / `disable` | start it at every boot, or don't |
+| `enable --now` | both: enable it **and** start it now |
+
+## Big challenge: your own service
+
+Make the Pi keep a diary by itself, every hour. It's three small files.
+
+**1. A script**, like in [Mission 06](06-first-script.md):
 
 ```bash
 mkdir -p ~/bin
@@ -44,13 +99,17 @@ nano ~/bin/diary.sh
 #!/bin/bash
 echo "$(date '+%F %H:%M') $(vcgencmd measure_temp)" >> ~/pi-diary.txt
 ```
+
+`date '+%F %H:%M'` prints the date and time like `2026-12-05 14:03`. `>>` adds a
+line at the end of the diary ([Mission 04](04-pipes.md)).
+
 ```bash
 chmod +x ~/bin/diary.sh
-~/bin/diary.sh && cat ~/pi-diary.txt     # test it by hand first
+~/bin/diary.sh && cat ~/pi-diary.txt     # test it by hand first: one line?
 ```
 
-Then a **service** that runs it, and a **timer** that starts the service every hour.
-They live in `~/.config/systemd/user/` because they run as you, like MPD:
+**2. A service** that runs the script. Your own services live in
+`~/.config/systemd/user/`, because they run as you, like MPD:
 
 ```bash
 mkdir -p ~/.config/systemd/user
@@ -64,7 +123,12 @@ Description=Write the time and temperature in my diary
 Type=oneshot
 ExecStart=%h/bin/diary.sh
 ```
-(`%h` means your home folder.)
+
+- `Description=` is the name `systemctl status` shows.
+- `Type=oneshot` means "it runs once and finishes", unlike the pet, which keeps running.
+- `ExecStart=` is the command. `%h` means your home folder.
+
+**3. A timer** that starts the service every hour:
 
 ```bash
 nano ~/.config/systemd/user/diary.timer
@@ -80,15 +144,24 @@ OnCalendar=hourly
 WantedBy=timers.target
 ```
 
-Tell systemd about them and switch the timer on:
+- A timer starts the service with the same name: `diary.timer` starts `diary.service`.
+- `OnCalendar=hourly` means at the start of every hour. Other options: `daily`,
+  `*:0/15` (every 15 minutes), `Mon *-*-* 08:00` (Mondays at 8).
+- `WantedBy=timers.target` is what `enable` uses: "switch this on with the other timers at boot".
+
+**Switch it on:**
 
 ```bash
-systemctl --user daemon-reload
+systemctl --user daemon-reload           # systemd reads your new files
 systemctl --user start diary.service     # run it once now: a new line in the diary?
 systemctl --user enable --now diary.timer
-systemctl --user list-timers             # when will it run next?
+systemctl --user list-timers             # NEXT shows when it runs next
 ```
+
+No `sudo` anywhere: these are your services. Did something go wrong?
+`systemctl --user status diary.service` shows its last messages.
 
 Come back tomorrow: `cat ~/pi-diary.txt`. Was the Pi hotter in the afternoon?
 
-**You learned:** systemd, services, unit files, the journal, `sudo`.
+**You learned:** systemd, services, `systemctl`, unit files, the journal,
+`journalctl`, timers, your own service.

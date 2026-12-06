@@ -2,35 +2,96 @@
 
 **Goal:** find where the pet keeps its memories, and watch it eat in real time.
 
-Files and folders whose name starts with a `.` are **hidden**. `ls` doesn't show
-them, `ls -a` does.
+## Hidden files
+
+Files and folders whose name starts with a `.` are **hidden**. They're not secret,
+just tidied away: programs keep their settings in them so your home folder doesn't
+get cluttered. `ls` doesn't show them, `ls -a` ("all") does.
 
 ```bash
-cd
-ls -a                 # see .local? .bashrc?
-cd .local/state/pet
+cd                    # home
+ls                    # the normal view
+ls -a                 # now with the hidden ones
+```
+
+Things you'll spot:
+
+| Name | What it is |
+|---|---|
+| `.` and `..` | not real folders: `.` means "this folder", `..` means "the one above" |
+| `.bashrc` | settings for **bash**, the program that reads what you type in the terminal |
+| `.config/` | settings of other programs (your music player's are in `.config/mpd`) |
+| `.local/` | data programs keep for you, like the pet's brain |
+
+Go in:
+
+```bash
+cd .local/state/pet   # three folders down in one go
 ls -l
 ```
 
-Two files:
+## Two files
 
-- `commands.log`: what the pet heard. Look at the last few lines: `tail commands.log`.
-  Each line is: time (seconds since 1 Jan 1970!), exit code, flags, command names.
-- `state.json`: its brain. `cat state.json`. Can you find its name? Its food?
-  The commands it knows?
+**`commands.log`** is what the pet heard. Show the last lines with `tail`:
 
-Now watch it live. Open **two** terminals. In the first:
+```bash
+tail commands.log     # the last 10 lines
+tail -n 3 commands.log   # only the last 3 (-n = "number of lines")
+```
+
+Each line has four parts, separated by **tabs**:
+
+```
+1796508191   0   p   ls grep
+```
+
+| Part | Means |
+|---|---|
+| `1796508191` | **when**, in **Unix time**: seconds since 1 January 1970. Computers count time like this because it's just one number |
+| `0` | the **exit code** ([Mission 01](01-say-hi.md)): 0 = worked |
+| `p` | flags: `p` = used a pipe, `r` = a redirect ([Mission 04](04-pipes.md)), `s` = sudo ([Mission 05](05-install-programs.md)). Empty when there's none |
+| `ls grep` | the names of the commands. Only the names: never what you typed after them, so your messages and passwords stay private |
+
+**`state.json`** is its brain:
+
+```bash
+cat state.json
+```
+
+It's written in **JSON**, a very common way of storing data as text. `{ }` holds
+named values (`"food": 63.2`), `[ ]` holds lists (`"known": ["cat", "date", ...]`).
+Can you find its name? Its food? The commands it knows?
+
+Only the pet's screen program writes this file, about once a minute. (Editing it by
+hand while the screen is running doesn't work: the screen writes over it.)
+
+## Watch it eat, live
+
+Open **two** terminals side by side. In the first one:
 
 ```bash
 tail -f ~/.local/state/pet/commands.log
 ```
 
-In the second, run some commands. Each one appears in the first terminal as soon
-as you press Enter. Ctrl+C stops `tail -f`.
+`-f` means "follow": instead of printing the end and stopping, `tail` keeps waiting
+and shows every new line as it arrives.
 
-**Challenges**
-- Convert a time from the log into a date: `date -d @1733412000`
-- What happens in the log if you start a command with a space?
-- Read the hook that writes the log: `less /etc/pi-pet/pet-hook.bash`
+In the second terminal, run some commands. Each one appears in the first terminal
+as soon as you press Enter. When you're done, go back to the first one and press
+**Ctrl+C** to stop `tail -f`.
 
-**You learned:** hidden files, `ls -a`, `tail`, `tail -f`, JSON, Unix time.
+## Challenges
+
+- Turn a time from the log into a date: `date -d @1796508191`
+  (`-d` means "show this date instead of now", and `@` means "it's Unix time").
+- Type a command with a **space before it**, like ` echo shh`. Does it show up in the log?
+  That's how you keep something out of it.
+- Read the program that writes the log:
+  ```bash
+  less /etc/pi-pet/pet-hook.bash
+  ```
+  `less` shows a long file one page at a time. Use the same keys as `man`, and **q** to quit.
+  The lines starting with `#` explain what it does.
+
+**You learned:** hidden files, `ls -a`, `.` and `..`, `tail`, `tail -f`, `less`,
+JSON, Unix time.

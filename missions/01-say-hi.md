@@ -2,36 +2,95 @@
 
 **Goal:** open a terminal, meet your pet, give it a name.
 
-1. Open a terminal (Ctrl+Alt+T on the desktop, or SSH in: [02 First boot](../docs/02-first-boot.md)).
-   The line ending in `$` is the **prompt**: the computer waiting for you.
-   It shows `yourname@pi-pet:~ $`: who you are, which computer, which folder (`~` = your home).
-2. Type `pet` and press Enter.
-3. Name it: `pet name ` followed by a name. Watch the e-ink screen.
-4. Try these, one at a time, and look at the screen after each:
-   ```bash
-   whoami
-   hostname
-   date
-   echo hello pet
-   uname -a
-   ```
-5. Type `pet` again. FOOD went up, and it knows some commands now: `pet learned`.
+A **terminal** is a window where you talk to the computer by typing instead of
+clicking. You type a **command**, press **Enter**, and the computer answers with
+text. It sounds old-fashioned, but it's the fastest way to do almost anything
+on Linux, and it works the same over the network (SSH) as sitting in front of it.
 
-**Terminal superpowers.** You'll use these every day:
+## Open a terminal
+
+On the desktop press **Ctrl+Alt+T**, or click the black screen icon at the top.
+From a laptop, use SSH ([02 First boot](../docs/02-first-boot.md)).
+
+You'll see something like this:
+
+```
+yourname@pi-pet:~ $
+```
+
+That's the **prompt**: the computer waiting for you. It tells you three things:
+
+| Part | Means |
+|---|---|
+| `yourname` | who you are logged in as (your **user**) |
+| `pi-pet` | which computer you're on (its **hostname**) |
+| `~` | which folder you're in. `~` is short for your **home folder** |
+
+The `$` at the end means "your turn". You type after it.
+
+## Meet your pet
+
+1. Type `pet` and press Enter. It prints how your pet is doing: food, fun, level.
+2. Give it a name: `pet name` followed by a name, like `pet name Mochi`.
+   Watch the e-ink screen: it says hello.
+3. Now try these, **one at a time**. Press Enter after each one, read what it
+   prints, and look at the screen:
+
+   | Command | What it does | What you'll see |
+   |---|---|---|
+   | `whoami` | "who am I?" | your username |
+   | `hostname` | the computer's name on the network | `pi-pet` |
+   | `date` | the date and time | something like `Sat  5 Dec 14:03:11 GMT 2026` |
+   | `echo hello pet` | **echo** prints back whatever you write after it | `hello pet` |
+   | `uname -a` | information about the system | `Linux`, the computer's name, the version of the **kernel** (the heart of Linux), and `aarch64`, the type of processor (a 64-bit ARM chip, like in phones) |
+
+   The `-a` in `uname -a` is an **option** (also called a **flag**): it changes what a
+   command does. `-a` means "all". Most commands have options, and they almost always
+   start with `-`.
+
+4. Type `pet` again. FOOD went up! Every new command is a meal for your pet.
+   `pet learned` lists the commands it has tasted so far.
+
+The `pet` command has a few more tricks: `pet tips` (what to try next),
+`pet badges` (your achievements), `pet --help` (everything it can do).
+
+## Terminal superpowers
+
+You'll use these every day:
 
 | Key | Does |
 |---|---|
-| **Tab** | Finishes the name you're typing. Press it twice to see the choices |
-| **↑** and **↓** | Your previous commands, to run again or fix |
+| **Tab** | Finishes the name you're typing. Press it twice to see all the choices |
+| **↑** and **↓** | Scroll through your previous commands, to run one again or fix a typo |
 | **Ctrl+C** | Stops the command that's running (or throws away what you typed) |
-| **Ctrl+L** | Clears the screen (same as `clear`) |
-| **q** | Quits `man`, `less` and `htop` |
-| **Ctrl+Shift+C** / **Ctrl+Shift+V** | Copy / paste in the desktop terminal (plain Ctrl+C means "stop"!) |
+| **Ctrl+L** | Clears the screen (same as typing `clear`) |
+| **q** | Quits programs that fill the screen, like `man`, `less` and `htop` |
+| **Ctrl+Shift+C** / **Ctrl+Shift+V** | Copy and paste in the desktop terminal. Plain Ctrl+C means "stop"! |
 
-Try it: type `who` then press Tab twice. Type `date`, press Enter, then press ↑.
+Try it:
+- Type `who`, then press **Tab** twice. It lists every command that starts with `who`.
+- Type `date`, press Enter, then press **↑**. Your last command is back, ready to run again.
 
-**Bonus:** type a command that doesn't exist, like `helo`. What does the pet do?
-Then type `echo $?`. That number is the **exit code** of the last command:
-`0` = fine, anything else = something went wrong. `127` = "command not found".
+## Bonus: when things go wrong
 
-**You learned:** the prompt, running commands, exit codes.
+Type a command that doesn't exist, like `helo`. The terminal says
+`bash: helo: command not found`. What does the pet do?
+
+Every command finishes with a number called the **exit code**. You don't normally
+see it, but you can ask for the last one:
+
+```bash
+echo $?
+```
+
+`$?` is a special **variable** that holds the exit code of the last command.
+
+- `0` means everything went fine.
+- Anything else means something went wrong. Each program picks its own numbers.
+- `127` always means "command not found".
+
+Scripts and programs use exit codes to decide what to do next (you'll see that in
+[Mission 06](06-first-script.md)).
+
+**You learned:** the terminal, the prompt, commands and options, Tab and ↑,
+exit codes.

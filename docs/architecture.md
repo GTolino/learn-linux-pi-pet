@@ -174,7 +174,9 @@ The order she'll probably want, each step reversible:
 
 1. **Change it** (missions 10–11): numbers in `rules.toml`, cravings in
    `curriculum.toml`, faces in `faces.py`, screens in `render.py`. `pet preview`
-   shows the result without touching the screen; `git diff` / `git checkout` undo.
+   shows the result without touching the screen; `git diff` / `git restore` undo.
+   Changes she wants to keep go to the shared GitHub repo as branches and pull
+   requests (missions 12–13; templates in `.github/`).
 2. **Add to it**: a menu entry is one `Item(...)` in `App.root_items()`; a new
    screen is a function in `render.py` returning a 250×122 image; a new mood is a
    face plus a rule in `mood.py`. The tests (`python3 -m unittest discover -s tests -t .`)

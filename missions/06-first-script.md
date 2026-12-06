@@ -6,9 +6,9 @@ A **script** is a text file full of commands. Instead of typing them one by one,
 you run the file and the computer types them for you.
 
 ```bash
-mkdir -p ~/bin
+mkdir -p ~/bin      # a folder for your programs (-p: no error if it's already there)
 cd ~/bin
-nano hello.sh
+nano hello.sh       # nano is a text editor that runs inside the terminal
 ```
 
 Type this into nano:
@@ -22,6 +22,14 @@ echo "Hi $name! Today is $(date +%A)."
 echo "The Pi has been on for: $(uptime -p)"
 ```
 
+What the lines mean:
+
+| Line | Does |
+|---|---|
+| `name=$(whoami)` | runs `whoami` and keeps its answer in a **variable** called `name`. `$( )` means "run this command and put its output here". No spaces around `=`! |
+| `echo "Hi $name! ..."` | prints the text. `$name` is replaced by the value, and `$(date +%A)` by today's day name (`+%A` asks `date` for just the weekday) |
+| `$(uptime -p)` | `uptime` says how long the Pi has been on. `-p` makes it "pretty": `up 2 hours, 5 minutes` |
+
 Save with **Ctrl+O** then Enter, quit with **Ctrl+X**. Now run it:
 
 ```bash
@@ -34,8 +42,18 @@ Save with **Ctrl+O** then Enter, quit with **Ctrl+X**. Now run it:
 ls -l hello.sh       # -rw-r--r--
 ```
 
-Those letters are **permissions**: `r` read, `w` write, `x` execute (run). There
-are three groups of them: for you, for your group, for everyone else. Give it `x`:
+Those letters are **permissions**: `r` read, `w` write (change), `x` execute (run).
+There are three groups of them, and `-` means "not allowed":
+
+```
+-  rw-  r--  r--
+│   │    │    └── everyone else: can read
+│   │    └─────── your group: can read
+│   └──────────── you: can read and write, but not run
+└──────────────── - means a file (d would be a folder)
+```
+
+`chmod` ("change mode") changes them. `+x` means "add execute":
 
 ```bash
 chmod +x hello.sh

@@ -8,7 +8,7 @@ wrapping it up.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install pillow python-mpd2
-.venv/bin/python -m unittest discover -s tests -t .    # 61 tests
+.venv/bin/python -m unittest discover -s tests -t .    # 62 tests
 .venv/bin/python -m tests.test_usability               # prints every screen → button → result
 .venv/bin/python -m pipet preview preview/              # every screen as PNG
 ```
@@ -39,13 +39,16 @@ files (the Pi uses DejaVu; a Mac falls back to Arial).
    ```bash
    ssh herusername@pi-pet.local
    sudo apt update && sudo apt full-upgrade -y
-   git clone https://github.com/<you>/pi-pet.git ~/pi-pet
+   git clone https://github.com/GTolino/learn-linux-pi-pet.git ~/pi-pet
    cd ~/pi-pet
    cp provision.env.example provision.env && nano provision.env    # PET_USER=herusername
    sudo ./scripts/provision.sh
    sudo reboot
    ```
    Clone into **her** home as her user, so she owns the repo and can commit.
+   The repo is private, so cloning on the Pi needs a GitHub login. Without one,
+   copy the folder from your laptop instead (keep the hidden `.git` folder):
+   `rsync -av --exclude .DS_Store --exclude __pycache__ pi-pet/ herusername@pi-pet.local:~/pi-pet/`
    Each step can be re-run alone, e.g. `sudo ./scripts/provision.sh 30`.
 
 | Step | Does |
@@ -109,6 +112,23 @@ files (the Pi uses DejaVu; a Mac falls back to Arial).
 **Power**
 - [ ] **Shut down** from the menu: *Goodbye* stays on the e-ink after power-off.
 - [ ] **VERIFY** battery life with the desktop running vs. headless (note it in 00-hardware).
+
+## The shared GitHub repo
+
+The code lives at `github.com/GTolino/learn-linux-pi-pet` (private). Missions
+[12](../missions/12-git.md) and [13](../missions/13-teamwork.md) teach her to work on
+it with you through pull requests. Before she gets there:
+
+- [ ] `main` is pushed to the repo.
+- [ ] She has a GitHub account, and you've invited it: repo **Settings → Collaborators
+      → Add people**. She accepts the invitation from the email or her notifications.
+- [ ] Optional: in **Settings → General → Pull Requests**, leave only **Allow merge
+      commits** on, so `git branch -d` works after a merge, as Mission 13 says.
+      (Squash merges make it refuse.)
+
+Free private repos can't enforce branch protection, so "never commit straight to
+`main`" is a team rule, not a lock. The templates in `.github/` give every pull request
+and issue the questions to answer (what, why, how it was tested).
 
 ## Before wrapping it
 

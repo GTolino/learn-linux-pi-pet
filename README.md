@@ -50,8 +50,9 @@ Then keep reading the docs and doing missions in any order you like.
 | [09 Services](missions/09-services.md) | `systemctl`, `journalctl`, your own timer |
 | [10 Change the rules](missions/10-change-the-rules.md) | Editing config files with `nano` |
 | [11 Draw a face](missions/11-draw-a-face.md) | Python, your first code change |
-| [12 Git](missions/12-git.md) | Saving your work with git, GitHub |
-| [13 Your network](missions/13-your-network.md) | IP addresses, `ping`, `ip`, `ss` |
+| [12 Git](missions/12-git.md) | Saving your work with git, your own repo on GitHub |
+| [13 Teamwork on GitHub](missions/13-teamwork.md) | Branches, pull requests, issues, reviews and comments |
+| [14 Your network](missions/14-your-network.md) | IP addresses, `ping`, `ip`, `ss` |
 
 ## Privacy: what the pet sees
 
@@ -66,7 +67,7 @@ the Pi in `~/.local/state/pet/`. You can read it, and delete it. See
 Fresh Raspberry Pi OS (64-bit, with desktop), then:
 
 ```bash
-git clone <this repo> ~/pi-pet && cd ~/pi-pet
+git clone https://github.com/GTolino/learn-linux-pi-pet.git ~/pi-pet && cd ~/pi-pet
 cp provision.env.example provision.env && nano provision.env
 sudo ./scripts/provision.sh
 sudo reboot
