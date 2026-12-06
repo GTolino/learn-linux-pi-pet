@@ -71,6 +71,15 @@ class MusicInfo(unittest.TestCase):
         s = self.player.status()
         self.assertEqual((s.track.title, s.queue_length), ("track07.mp3", 1))
 
+    def test_next_while_stopped_starts_the_music(self):
+        """MPD refuses `next` when nothing plays; a double tap should start the music instead."""
+        self.player.next()                               # empty queue: nothing to do, no error
+        self.player.previous()
+        self.player.play_everything()
+        self.server.cmd_clear(); self.server.cmd_add("/")   # stopped, with songs queued
+        self.player.next()
+        self.assertEqual(self.player.status().state, "play")
+
     def test_controls(self):
         self.player.play_artist("Daft Punk")
         self.player.toggle()

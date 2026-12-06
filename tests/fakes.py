@@ -149,6 +149,8 @@ class FakeMPD:
         return []
 
     def cmd_next(self):
+        if self.state == "stop":
+            raise ValueError("Not playing")          # what real MPD answers
         if self.queue:
             self.pos = (self.pos + 1) % len(self.queue)
             self.elapsed = 0
@@ -156,6 +158,8 @@ class FakeMPD:
         return []
 
     def cmd_previous(self):
+        if self.state == "stop":
+            raise ValueError("Not playing")
         if self.queue:
             self.pos = max(0, self.pos - 1)
             self._notify("player")

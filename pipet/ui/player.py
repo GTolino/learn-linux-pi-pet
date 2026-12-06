@@ -152,8 +152,18 @@ class MpdPlayer:
             self._call("play")
 
     def pause(self) -> None: self._call("pause", 1)
-    def next(self) -> None: self._call("next")
-    def previous(self) -> None: self._call("previous")
+    def next(self) -> None:
+        """Skip to the next song. MPD refuses while stopped ("Not playing"): play instead."""
+        self._skip("next")
+
+    def previous(self) -> None:
+        self._skip("previous")
+
+    def _skip(self, command: str) -> None:
+        if self._call("status").get("state") == "stop":
+            self._call("play")                  # an empty queue: MPD quietly does nothing
+        else:
+            self._call(command)
     def set_volume(self, v: int) -> None: self._call("setvol", v)
     def set_shuffle(self, on: bool) -> None: self._call("random", int(on))
     def set_repeat(self, on: bool) -> None: self._call("repeat", int(on))

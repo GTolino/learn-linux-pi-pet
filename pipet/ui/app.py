@@ -20,6 +20,7 @@ What's in the menu is in menu_tree.py; how each screen looks is in render.py.
 import queue
 import threading
 import time
+import traceback
 from typing import Callable, List, Optional
 
 from pipet import config, events
@@ -147,6 +148,7 @@ class App:
             else:
                 self._press_at_home(gesture)
         except Exception as e:   # MPD not running, etc.: say so instead of crashing
+            traceback.print_exc()              # the details, for journalctl -u pet-screen
             self.menu.close()
             self.show_message("Oops", ["*Something went wrong:", str(e)[:80], "journalctl -u pet-screen"])
 
