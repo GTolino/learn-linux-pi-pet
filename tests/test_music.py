@@ -78,6 +78,19 @@ class MusicInfo(unittest.TestCase):
         self.player.play_playlist("chill")
         self.assertEqual(self.player.status().queue_length, 2)
 
+    def test_an_mpd_error_is_not_sent_twice(self):
+        """Only a dropped connection is retried: `next` must never skip two songs."""
+        with self.assertRaises(mpd.CommandError):
+            self.player.play_playlist("no such playlist")
+        self.assertEqual(sum(1 for c in self.server.commands if c[0] == "load"), 1)
+        self.player.play_everything()                    # and the connection still works
+        self.assertEqual(self.player.status().state, "play")
+
+    def test_reconnects_after_mpd_restarts(self):
+        self.player.status()
+        self.player.client._sock.close()                 # the connection drops
+        self.assertEqual(self.player.status().state, "stop")
+
     def test_screen_is_told_about_changes(self):
         """The screen redraws when MPD says something changed: no polling."""
         changed = threading.Event()

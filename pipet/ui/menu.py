@@ -51,22 +51,28 @@ class Menu:
         return self.stack[-1]
 
     def start(self, title: str, items: List[Item]) -> None:
+        """Open the menu at the top level."""
         self.stack = [Frame(title, items)]
 
     def close(self) -> None:
         self.stack = []
 
     def down(self) -> None:
+        """Move the cursor to the next item, wrapping around at the bottom."""
         f = self.frame
         f.cursor = (f.cursor + 1) % len(f.items)
 
     def back(self) -> None:
+        """Up one level (from the top level: close the menu)."""
         self.stack.pop()
 
     def select(self) -> Optional[str]:
+        """Open the item's sub-menu, or run its action and do what it asks."""
         item = self.frame.items[self.frame.cursor]
         if item.children:
             kids = item.children()
+            if not kids:
+                return STAY                  # an empty list can't be shown: stay here
             cursor = item.start_at(kids) if item.start_at else 0
             self.stack.append(Frame(item.text().split(":")[0], kids, cursor))
             return STAY
@@ -78,6 +84,7 @@ class Menu:
         return result
 
     def view(self):
+        """(title, labels, which have a sub-menu, cursor): what render.menu() draws."""
         f = self.frame
         return f.title, [i.text() for i in f.items], [i.children is not None for i in f.items], f.cursor
 

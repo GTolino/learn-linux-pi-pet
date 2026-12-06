@@ -31,12 +31,14 @@ def _write(path: Path, text: str) -> None:
 
 
 def clear(folder: Path) -> None:
+    """Delete a puzzle folder, but only one we made (it has the MARKER file)."""
     if (folder / MARKER).exists():
         shutil.rmtree(folder)
 
 
 def create(level: int, folder: Path, owner: Optional[Tuple[int, int]] = None,
            rng: Optional[random.Random] = None) -> dict:
+    """Hide a new puzzle for this level. Returns {code, hint, kind, folder}."""
     rng = rng or random.Random()
     clear(folder)
     if folder.exists():   # a ~/.pet that isn't ours: never touch it, use a different place
@@ -95,4 +97,10 @@ def create(level: int, folder: Path, owner: Optional[Tuple[int, int]] = None,
 
 
 def check(rescue: Optional[dict], answer: str) -> bool:
+    """Is this the right heart code? (Capitals don't matter.)"""
     return bool(rescue) and answer.strip().lower() == rescue["code"].lower()
+
+
+def is_in_place(rescue: Optional[dict]) -> bool:
+    """Is the puzzle still there to be solved? (~/.pet may have been deleted.)"""
+    return bool(rescue) and (Path(rescue.get("folder", "")) / MARKER).exists()

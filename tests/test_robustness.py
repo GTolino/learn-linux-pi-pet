@@ -55,8 +55,8 @@ class Brain(unittest.TestCase):
         for line in ("nan\t0\t\tls", "inf\t0\t\tls", "1e20\t0\t\tls", "-5\t0\t\tls", "x\t0\t\tls"):
             self.assertIsNone(parse_line(line), line)
         log = self.home / "commands.log"
-        log.write_text(f"nan\t0\t\tls\n1e20\t0\t\tpwd\n{time.time():.0f}\t0\t\twhoami\n")
         e = self.engine()
+        log.write_text(f"nan\t0\t\tls\n1e20\t0\t\tpwd\n{time.time():.0f}\t0\t\twhoami\n")
         self.assertEqual(e.poll(), 1)
         self.assertEqual(set(e.state.known), {"whoami"})
         self.assertEqual(CommandLog(log, e.log.offset, e.log.inode).read_new(), [])
@@ -90,13 +90,13 @@ class IpAddress(unittest.TestCase):
     def test_screen_shows_how_to_ssh_in(self):
         from tests.test_usability import new_app
         app = new_app()
-        app.show_address()
+        app.tree.show_address()
         title, lines, _ = app.message
         self.assertEqual(title, "IP address")
         self.assertTrue(lines[0].endswith("@pi-pet.local"))
         self.assertIn("Wi-Fi: 192.168.1.42", lines)
         app.sys.ips = []
-        app.show_address()
+        app.tree.show_address()
         self.assertIn("Not on a network right now", app.message[1])
 
 
@@ -106,7 +106,7 @@ class Shutdown(unittest.TestCase):
         app = new_app()
         with mock.patch.object(app.player, "pause", side_effect=ConnectionError("mpd down")), \
              mock.patch.object(app.sys, "poweroff") as off:
-            app.shutdown()
+            app.tree.shutdown()
             off.assert_called_once()
             self.assertEqual(app.message[0], "Goodbye")
             app.final_since = None

@@ -80,7 +80,7 @@ class EndToEnd(unittest.TestCase):
             self.assertGreater(len(display.frames), 5)
 
             # she types `ls | grep txt` in a terminal: the shell hook writes this line
-            food = engine.state.food
+            food = engine.state.stats["food"]
             frames = len(display.frames)
             with log.open("a") as f:
                 f.write(f"{int(time.time())}\t0\tp\tls grep\n")
@@ -89,7 +89,7 @@ class EndToEnd(unittest.TestCase):
                     break
                 time.sleep(0.1)
             self.assertIn("grep", engine.state.known)
-            self.assertGreater(engine.state.food, food)
+            self.assertGreater(engine.state.stats["food"], food)
             self.assertIn("first_pipe", engine.state.achievements)
             self.assertNotIn(engine.mood(time.time()).key, ("hungry", "sleeping", "neutral"))
             self.assertGreater(len(display.frames), frames, "screen didn't redraw")

@@ -20,19 +20,26 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from typing import Optional
 
 from pipet import config, events, pisugar
-from pipet.pet import model
+from pipet.pet import achievements, model
+from pipet.pet.rules import load_curriculum, load_rules
+from pipet.pet.state import PetState
+
+REPLY_WAIT_SECONDS = 4
 
 
-def _state() -> model.PetState:
+def _state(rules: Optional[dict] = None) -> Optional[PetState]:
+    """The pet as the screen last saved it, or None if there isn't one (yet)."""
     try:
-        return model.PetState.from_dict(json.loads(config.STATE_FILE.read_text()))
-    except (OSError, ValueError):
+        return PetState.from_dict(json.loads(config.STATE_FILE.read_text()), rules or load_rules())
+    except (OSError, ValueError, TypeError):
         return None
 
 
 def _bar(value: float, width: int = 10) -> str:
+    """72 -> '███████░░░'."""
     full = round(width * max(0, min(100, value)) / 100)
     return "█" * full + "░" * (width - full)
 
@@ -42,18 +49,19 @@ def _bar(value: float, width: int = 10) -> str:
 def cmd_status(_args) -> None:
     from pipet.pet import mood
     from pipet.pet.sources import VitalsReader
-    st = _state()
+    rules, curriculum = load_rules(), load_curriculum()
+    st = _state(rules)
     if st is None:
         print("No pet yet! Is the screen running?  systemctl status pet-screen")
         return
-    rules, curriculum = model.load_rules(), model.load_curriculum()
     vitals = VitalsReader().read(pisugar.battery())
     m = mood.current(st, rules, curriculum, time.time(), vitals)
     lvl = model.level(st, rules)
     print(f"\n   {m.face}    {st.name} · level {lvl}")
     print(f"              \"{m.speech}\"\n")
-    print(f"   food  {_bar(st.food)} {st.food:3.0f}%")
-    print(f"   fun   {_bar(st.fun)} {st.fun:3.0f}%")
+    for name, stat in rules["stats"].items():
+        percent = 100 * st.stats.get(name, 0) / stat["max"]
+        print(f"   {name:<5} {_bar(percent)} {percent:3.0f}%")
     nxt = model.xp_to_next(st, rules)
     print(f"   xp    {st.xp}" + (f"  ({nxt} more for level {lvl + 1})" if nxt else "  (max level!)"))
     print(f"   knows {len(st.known)} commands · {len(st.achievements)} badges")
@@ -76,8 +84,8 @@ def cmd_learned(_args) -> None:
 
 
 def cmd_tips(_args) -> None:
-    st = _state() or model.PetState()
-    rules, curriculum = model.load_rules(), model.load_curriculum()
+    rules, curriculum = load_rules(), load_curriculum()
+    st = _state(rules) or PetState.newborn(rules, time.time())
     crave = model.cravings(st, rules, curriculum, 8)
     if not crave:
         print("It has tasted everything unlocked so far. Level up for more!")
@@ -86,27 +94,41 @@ def cmd_tips(_args) -> None:
 
 
 def cmd_badges(_args) -> None:
-    st = _state() or model.PetState()
-    for key, title in model.ACHIEVEMENTS.items():
-        mark = "★" if key in st.achievements else "·"
-        print(f"  {mark} {title}")
+    st = _state()
+    earned = st.achievements if st else {}
+    for badge in achievements.ACHIEVEMENTS:
+        print(f"  {'★' if badge.key in earned else '·'} {badge.title}")
 
 
 def _request(text: str) -> None:
-    """Ask the screen (the only one allowed to change the pet) to do something, wait for its answer."""
-    before = _state()
-    before_event = before.last_event if before else None
+    """Ask the screen (the only one allowed to change the pet) to do something, wait for its answer.
+
+    The screen answers by saving a "said" (or "revived") event in state.json, stamped
+    with the time it handled the request: anything older isn't our answer.
+    """
+    rules, sent_at = load_rules(), time.time()
     if not events.send("cmd:" + text):
         sys.exit("The pet's screen isn't running, so it can't hear you.\n"
                  "Check:  systemctl status pet-screen")
-    for _ in range(40):
+    deadline = sent_at + REPLY_WAIT_SECONDS
+    while time.time() < deadline:
         time.sleep(0.1)
-        st = _state()
-        if st and st.last_event != before_event and st.last_event:
-            print(st.last_event["detail"] if st.last_event["kind"] == "said" else
-                  "You saved me! Thank you!!")
+        reply = _reply_since(_state(rules), sent_at)
+        if reply:
+            print(reply)
             return
     print("No answer from the screen. Is it busy? Try again in a moment.")
+
+
+def _reply_since(st: Optional[PetState], sent_at: float) -> Optional[str]:
+    ev = st.last_event if st else None
+    if not ev or ev.get("at", 0) < sent_at:              # older: an answer to something else
+        return None
+    if ev.get("kind") == "said":
+        return ev.get("detail", "")
+    if ev.get("kind") == "revived":
+        return "You saved me! Thank you!!"
+    return None
 
 
 def cmd_name(args) -> None:

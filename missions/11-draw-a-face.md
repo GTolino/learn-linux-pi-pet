@@ -81,12 +81,16 @@ To run **all** the tests (a few take longer):
 ## Go further
 
 - **A new mood:** add a line to `FACES`, like `"sleepy": "(=_=)",`. Then use it in
-  `pipet/pet/mood.py`: that file decides which face to show and what the pet says.
+  `pipet/pet/mood.py`: each mood is a small function, and the list `MOODS` decides
+  which one wins when several apply (the first one in the list).
 - **Change the home screen:** `pipet/ui/render.py`, the function `pet_home`. Things
   are placed with numbers: `x` (from the left) and `y` (from the top), in pixels.
   The screen is 250 × 122 pixels. Change a number, `pet preview`, look, repeat.
 - **New words:** the `REACTIONS` in `mood.py` are what the pet says when something
   happens. `{d}` is filled in with the detail, like the command's name.
+- **A new badge:** `pipet/pet/achievements.py` has one line per badge. Add one, like
+  `Achievement("dj", "Played with mpc", uses("mpc")),` then restart. `pet badges` lists them.
+- **A new menu item:** `pipet/ui/menu_tree.py` has one method per list in the menu.
 
 Broke it? `git restore pipet/pet/faces.py` puts the file back
 ([Mission 12](12-git.md)). Want to keep your face and share it? That's

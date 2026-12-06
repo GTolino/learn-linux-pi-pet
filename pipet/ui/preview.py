@@ -12,7 +12,7 @@ from pathlib import Path
 from pipet import config
 from pipet.pet import model
 from pipet.pet.engine import PetEngine
-from pipet.pet.sources import CommandEvent
+from pipet.pet.state import CommandEvent
 from pipet.pisugar import Battery
 from pipet.ui.app import App
 from pipet.ui.display import PreviewDisplay
@@ -32,7 +32,7 @@ def demo_app(out: Path):
     for i, cmd in enumerate(["ls", "cd", "pwd", "cat", "echo", "man", "nano", "mkdir", "cp",
                              "mv", "head", "whoami", "date", "clear", "history", "touch"]):
         model.apply_command(engine.state, CommandEvent(NOON - 86400 * 3 + i * 600, 0, [cmd]), engine.rules)
-    engine.state.food, engine.state.fun = 72, 64
+    engine.state.stats.update(food=72, fun=64)
     engine.state.last_event = None
     engine.state.last_activity_at = NOON - 60
     app = App(PreviewDisplay(out), DemoPlayer(), DemoSystem(), engine, clock=lambda: clock["now"])
@@ -76,9 +76,9 @@ def render_all(out: Path) -> int:
     react("confused", "sl")
     shot("04-pet-confused")
     st.last_event = None
-    st.food = 15
+    st.stats["food"] = 15
     shot("05-pet-hungry")
-    st.food = 72
+    st.stats["food"] = 72
     app.sys.health.temp_c = 74
     app.refresh_sensors()
     shot("06-pet-hot")
@@ -92,10 +92,10 @@ def render_all(out: Path) -> int:
     app.player.pause()
     st.last_activity_at = st.last_command_at = clock["now"] - 3600
     shot("08-pet-sleeping")
-    st.fainted, st.food = True, 0
+    st.fainted, st.stats["food"] = True, 0
     engine.tick(clock["now"], False)
     shot("09-pet-fainted")
-    st.fainted, st.rescue, st.food = False, None, 72
+    st.fainted, st.rescue, st.stats["food"] = False, None, 72
     st.last_activity_at = clock["now"]
     app.player.toggle()
 

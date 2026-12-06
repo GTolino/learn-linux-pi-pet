@@ -8,7 +8,7 @@ wrapping it up.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install pillow python-mpd2
-.venv/bin/python -m unittest discover -s tests -t .    # 62 tests
+.venv/bin/python -m unittest discover -s tests -t .    # 79 tests
 .venv/bin/python -m tests.test_usability               # prints every screen → button → result
 .venv/bin/python -m pipet preview preview/              # every screen as PNG
 ```
@@ -103,7 +103,8 @@ files (the Pi uses DejaVu; a Mac falls back to Arial).
       "busy" face respond. `pkill yes` after.
 - [ ] Start `htop` and leave it a couple of minutes: fun goes up (new long-running program).
 - [ ] Faint test without waiting a day: `sudo systemctl stop pet-screen`, edit
-      `~/.local/state/pet/state.json` (`"food": 0`, `"starving_since": 1`), start it again.
+      `~/.local/state/pet/state.json` (inside `"stats"`, `"food": 0`; and `"starving_since": 1`),
+      start it again.
       The rescue hint appears within a minute and `~/.pet` exists. Solve it and `pet revive`.
 
 **Getting in**
@@ -129,6 +130,22 @@ it with you through pull requests. Before she gets there:
 Free private repos can't enforce branch protection, so "never commit straight to
 `main`" is a team rule, not a lock. The templates in `.github/` give every pull request
 and issue the questions to answer (what, why, how it was tested).
+
+## Updating it later, and starting over
+
+On the Pi, as her user (not with `sudo`):
+
+| | |
+|---|---|
+| `./scripts/update.sh` | `git pull` of `main` + restart, safely: refuses if there are uncommitted changes or she's on a branch; fast-forward only; renders every screen with the new code before touching the real one; backs up `state.json` (keeps the last 10 in `~/.local/state/pet/backups/`); installs a changed service file or shell hook; restarts and watches for 15 s. If the preview or the restart fails, it resets to the old commit and restores the brain. |
+| `./scripts/reset-pet.sh` | A new pet. Stops the screen (the only writer), moves `state.json` to `backups/`, removes the rescue puzzle, starts the screen. `--list` / `--restore FILE` bring an old pet back. |
+
+The pet's data never lives in the repo, so `git pull` can't touch it. A new pet starts
+reading `commands.log` at its end, so it doesn't eat the old pet's history.
+
+The Pi copy needs a remote (`git remote add origin …`, Mission 13 step 1) and a GitHub
+login for the private repo (`gh auth login`, Mission 12). Until then, update it with
+`rsync` from the laptop as before, then `sudo systemctl restart pet-screen`.
 
 ## Before wrapping it
 

@@ -15,10 +15,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional, Tuple
 
-from pipet.pet.model import CommandEvent
+from pipet.pet.state import CommandEvent
 
 # Programs that are always running in the background: starting them doesn't count.
 SHELLS = {"bash", "sh", "zsh", "dash", "sudo", "su", "login", "sshd", "tmux", "screen"}
+CLOCK_TICKS = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100   # /proc times are in these
 
 
 def parse_line(line: str) -> Optional[CommandEvent]:
@@ -47,7 +48,17 @@ class CommandLog:
     def __init__(self, path: Path, offset: int = 0, inode: int = 0):
         self.path, self.offset, self.inode = Path(path), offset, inode
 
+    @classmethod
+    def at_end(cls, path: Path) -> "CommandLog":
+        """A reader that skips everything already in the log (for a brand-new pet)."""
+        try:
+            st = Path(path).stat()
+            return cls(path, st.st_size, st.st_ino)
+        except OSError:
+            return cls(path)
+
     def read_new(self) -> List[CommandEvent]:
+        """The commands written since the last call."""
         try:
             st = self.path.stat()
         except OSError:
@@ -61,12 +72,8 @@ class CommandLog:
             data = f.read()
         end = data.rfind(b"\n") + 1                        # only complete lines
         self.offset += end
-        events = []
-        for raw in data[:end].decode(errors="replace").splitlines():
-            ev = parse_line(raw)
-            if ev:
-                events.append(ev)
-        return events
+        lines = data[:end].decode(errors="replace").splitlines()
+        return [ev for ev in map(parse_line, lines) if ev]
 
 
 @dataclass
@@ -85,12 +92,14 @@ class Vitals:
 
 
 class VitalsReader:
+    """Reads the Pi's health from /proc, /sys and vcgencmd. root="/" except in tests."""
+
     def __init__(self, uid: Optional[int] = None, root: str = "/", disk_path: str = "/"):
         self.root = Path(root)
         self.uid = uid
         self.disk_path = disk_path
         self._cpu_prev: Optional[Tuple[int, int]] = None
-        self._programs_seen: set = set()
+        self._programs_seen: set = set()         # 'pid:starttime' of programs already counted
         self._first_scan = True
 
     def _read(self, rel: str) -> str:
@@ -151,39 +160,49 @@ class VitalsReader:
 
     def processes(self) -> Tuple[int, int]:
         """(how many processes exist, how many NEW long-running ones she started in a terminal)."""
-        count, new = 0, 0
-        uptime = self.uptime()
-        hz = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
-        proc = self.root / "proc"
-        try:
-            entries = [p for p in proc.iterdir() if p.name.isdigit()]
-        except OSError:
-            return 0, 0
-        for p in entries:
-            count += 1
-            if self.uid is None:
-                continue
-            try:
-                if p.stat().st_uid != self.uid:
+        pids = self._pids()
+        new = 0
+        if self.uid is not None:
+            uptime, seen_now = self.uptime(), set()
+            for pid in pids:
+                key = self._long_running_terminal_program(pid, uptime)
+                if key is None:
                     continue
-                stat = (p / "stat").read_text()
-            except OSError:
-                continue
-            # /proc/<pid>/stat: "pid (name) state ppid pgrp session tty_nr ... starttime(22nd)"
+                if key not in self._programs_seen and not self._first_scan:
+                    new += 1
+                seen_now.add(key)
+            self._programs_seen = seen_now       # forget programs that have ended
+        self._first_scan = False                 # what ran before the screen started doesn't count
+        return len(pids), new
+
+    def _pids(self) -> List[str]:
+        try:
+            return [p.name for p in (self.root / "proc").iterdir() if p.name.isdigit()]
+        except OSError:
+            return []
+
+    def _long_running_terminal_program(self, pid: str, uptime: float) -> Optional[str]:
+        """'pid:starttime' if this is her program, started from a terminal (not a shell),
+        running for at least a minute. Otherwise None.
+
+        /proc/<pid>/stat: "pid (name) state ppid pgrp session tty_nr ... starttime(22nd)"
+        """
+        proc = self.root / "proc" / pid
+        try:
+            if proc.stat().st_uid != self.uid:
+                return None
+            stat = (proc / "stat").read_text()
             name = stat[stat.find("(") + 1: stat.rfind(")")]
             fields = stat[stat.rfind(")") + 2:].split()
-            tty, start = int(fields[4]), int(fields[19]) / hz
-            key = f"{p.name}:{fields[19]}"
-            if tty == 0 or name in SHELLS or key in self._programs_seen:
-                continue                     # background stuff, a shell, or already counted
-            if uptime - start >= 60:         # running for at least a minute
-                self._programs_seen.add(key)
-                if not self._first_scan:     # don't count what was running before we started
-                    new += 1
-        self._first_scan = False
-        return count, new
+            tty, started = int(fields[4]), int(fields[19])
+        except (OSError, ValueError, IndexError):
+            return None                          # it ended while we looked, or isn't readable
+        if tty == 0 or name in SHELLS or uptime - started / CLOCK_TICKS < 60:
+            return None
+        return f"{pid}:{started}"
 
     def read(self, battery=None) -> Vitals:
+        """Everything at once, for the screen."""
         procs, new = self.processes()
         return Vitals(temp_c=self.temp(), cpu_pct=self.cpu(), load1=self.load(),
                       mem_avail_pct=self.memory(), disk_used_pct=self.disk(),

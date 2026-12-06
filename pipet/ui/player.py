@@ -69,30 +69,46 @@ def _values(rows, key: str) -> List[str]:
 
 
 class MpdPlayer:
+    """The real thing: talks to MPD on port 6600."""
+
     def __init__(self, host: str = config.MPD_HOST, port: int = config.MPD_PORT):
-        from mpd import MPDClient  # imported here so the demo works without it
-        self._make = MPDClient
+        import mpd  # imported here so the demo works without python-mpd2
+        self._mpd = mpd
         self.host, self.port = host, port
         self.client = None
         self._lock = threading.Lock()
 
+    def _connect(self):
+        client = self._mpd.MPDClient()
+        client.timeout = 5
+        client.connect(self.host, self.port)
+        return client
+
     def _call(self, name: str, *args):
-        """Run an MPD command, reconnecting if the connection dropped."""
+        """Run an MPD command, reconnecting once if the connection had dropped.
+
+        Only a dropped connection is retried (the command never reached MPD).
+        A timeout or an error from MPD itself is passed on, so a command like
+        `next` can never run twice and skip two songs.
+        """
         with self._lock:
-            for attempt in range(2):
+            for attempt in (1, 2):
                 try:
                     if self.client is None:
-                        self.client = self._make()
-                        self.client.timeout = 5
-                        self.client.connect(self.host, self.port)
+                        self.client = self._connect()
                     return getattr(self.client, name)(*args)
-                except Exception:
-                    self.client = None
-                    if attempt:
+                except self._mpd.CommandError:
+                    raise                           # MPD said no: the connection is fine
+                except Exception as e:
+                    self.client = None              # start again with a fresh connection
+                    dropped = (isinstance(e, (self._mpd.ConnectionError, OSError))
+                               and not isinstance(e, TimeoutError))
+                    if attempt == 2 or not dropped:
                         raise
 
     # --- reading -----------------------------------------------------------
     def status(self) -> PlayerState:
+        """What's playing, and the settings (volume, shuffle...)."""
         st = self._call("status")
         song = _lower_keys(self._call("currentsong"))
         # Song info comes from the tags inside the music file (ID3 tags in an MP3),
@@ -110,6 +126,7 @@ class MpdPlayer:
         )
 
     def artists(self) -> List[str]:
+        """Every artist in ~/Music, A to Z."""
         return _values(self._call("list", "artist"), "artist")
 
     def albums(self, artist: str) -> List[str]:
@@ -120,6 +137,7 @@ class MpdPlayer:
 
     # --- controlling --------------------------------------------------------
     def toggle(self) -> None:
+        """Play/pause, or start playing if stopped."""
         state = self._call("status").get("state")
         if state == "play":
             self._call("pause", 1)
@@ -137,6 +155,7 @@ class MpdPlayer:
     def rescan(self) -> None: self._call("update")
 
     def _replace_queue(self, filter_expr: str = "") -> None:
+        """Empty the queue, fill it with the songs matching filter_expr (all if empty), play."""
         self._call("clear")
         if filter_expr:
             self._call("findadd", filter_expr)
@@ -166,14 +185,20 @@ class MpdPlayer:
         """
         def loop():
             while True:
+                client = None
                 try:
-                    c = self._make()
-                    c.connect(self.host, self.port)
+                    client = self._mpd.MPDClient()
+                    client.connect(self.host, self.port)      # no timeout: idle waits as long as it takes
                     while True:
-                        c.idle("player", "mixer", "options", "playlist", "database")
+                        client.idle("player", "mixer", "options", "playlist", "database")
                         on_change()
                 except Exception:
-                    time.sleep(3)
+                    if client is not None:
+                        try:
+                            client.disconnect()
+                        except Exception:
+                            pass
+                    time.sleep(3)                             # MPD restarting? try again soon
         threading.Thread(target=loop, daemon=True, name="mpd-idle").start()
 
 

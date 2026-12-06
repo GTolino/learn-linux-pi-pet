@@ -14,19 +14,19 @@ from pathlib import Path
 
 from pipet.pet import faces, model, mood, rescue
 from pipet.pet.engine import PetEngine
-from pipet.pet.model import CommandEvent, PetState
+from pipet.pet.rules import load_curriculum, load_rules
+from pipet.pet.state import CommandEvent, PetState
 from pipet.pet.sources import CommandLog, Vitals, VitalsReader, parse_line
 
-RULES = model.load_rules()
-CURRICULUM = model.load_curriculum()
+RULES = load_rules()
+CURRICULUM = load_curriculum()
 NOON = time.mktime(time.localtime()[:3] + (14, 0, 0, 0, 0, -1))
 HOUR = 3600
 HOOK = Path(__file__).parent.parent / "config" / "shell" / "pet-hook.bash"
 
 
 def fresh(now=NOON) -> PetState:
-    return PetState(born=now, food=RULES["food"]["start"], fun=RULES["fun"]["start"],
-                    last_activity_at=now, last_tick=now)
+    return PetState.newborn(RULES, now)
 
 
 def run(state, names, at, code=0, pipe=False, redirect=False, sudo=False):
@@ -36,10 +36,10 @@ def run(state, names, at, code=0, pipe=False, redirect=False, sudo=False):
 class Feeding(unittest.TestCase):
     def test_new_command_is_a_feast(self):
         st = fresh()
-        food, fun = st.food, st.fun
+        food, fun = st.stats["food"], st.stats["fun"]
         events = run(st, ["ls"], NOON)
-        self.assertEqual(st.food, food + RULES["food"]["new_command"])
-        self.assertEqual(st.fun, fun + RULES["fun"]["new_command"])
+        self.assertEqual(st.stats["food"], food + RULES["gains"]["new_command"]["food"])
+        self.assertEqual(st.stats["fun"], fun + RULES["gains"]["new_command"]["fun"])
         self.assertIn("ls", st.known)
         self.assertIn("new_command", [e.kind for e in events])
         self.assertIn("first_command", st.achievements)
@@ -47,29 +47,29 @@ class Feeding(unittest.TestCase):
     def test_repeating_a_command_quickly_gives_nothing(self):
         st = fresh()
         run(st, ["ls"], NOON)
-        food = st.food
+        food = st.stats["food"]
         run(st, ["ls"], NOON + 60)
-        self.assertEqual(st.food, food)                       # inside the 10 minute window
+        self.assertEqual(st.stats["food"], food)                       # inside the 10 minute window
         run(st, ["ls"], NOON + 60 + 11 * 60)
-        self.assertEqual(st.food, food + RULES["food"]["known_command"])
+        self.assertEqual(st.stats["food"], food + RULES["gains"]["known_command"]["food"])
         self.assertEqual(st.known["ls"]["count"], 3)
 
     def test_spam_is_capped_per_hour(self):
         st = fresh()
-        st.food = 0
+        st.stats["food"] = 0
         for i, name in enumerate(f"cmd{i}" for i in range(20)):
             run(st, [name], NOON + i)
-        self.assertEqual(st.food, RULES["food"]["max_gain_per_hour"])
+        self.assertEqual(st.stats["food"], RULES["stats"]["food"]["max_gain_per_hour"])
         run(st, ["another"], NOON + HOUR)                      # a new hour: hungry again
-        self.assertGreater(st.food, RULES["food"]["max_gain_per_hour"])
+        self.assertGreater(st.stats["food"], RULES["stats"]["food"]["max_gain_per_hour"])
 
     def test_pipes_and_redirects(self):
         st = fresh()
         run(st, ["ls"], NOON)
         run(st, ["grep"], NOON)
-        food = st.food
+        food = st.stats["food"]
         run(st, ["ls", "grep"], NOON + 1, pipe=True)
-        self.assertEqual(st.food, food + RULES["food"]["pipe_or_redirect"])
+        self.assertEqual(st.stats["food"], food + RULES["gains"]["pipe_or_redirect"]["food"])
         run(st, ["echo"], NOON + 2, redirect=True)
         run(st, ["apt"], NOON + 3, sudo=True)
         for key in ("first_pipe", "first_redirect", "first_sudo"):
@@ -77,10 +77,10 @@ class Feeding(unittest.TestCase):
 
     def test_command_not_found_confuses(self):
         st = fresh()
-        food = st.food
+        food = st.stats["food"]
         events = run(st, ["sl"], NOON, code=127)
         self.assertEqual([e.kind for e in events], ["confused"])
-        self.assertEqual(st.food, food)
+        self.assertEqual(st.stats["food"], food)
         self.assertNotIn("sl", st.known)
         m = mood.current(st, RULES, CURRICULUM, NOON + 5)
         self.assertEqual(m.key, "confused")
@@ -119,7 +119,7 @@ class Feeding(unittest.TestCase):
         run(st, ["ls", "grep"], NOON, pipe=True)
         data = json.loads(json.dumps(st.to_dict()))
         data["something_from_the_future"] = 1                  # newer version's field: ignored
-        again = PetState.from_dict(data)
+        again = PetState.from_dict(data, RULES)
         self.assertEqual(again.known, st.known)
         self.assertEqual(again.achievements, st.achievements)
 
@@ -130,30 +130,30 @@ class TimePasses(unittest.TestCase):
         model.tick(day, RULES, NOON + 2 * HOUR, False)
         night.last_tick = NOON + 10 * HOUR                     # midnight
         model.tick(night, RULES, NOON + 12 * HOUR, False)
-        self.assertAlmostEqual(day.food, RULES["food"]["start"] - 2 * RULES["food"]["decay_per_hour"])
-        self.assertAlmostEqual(night.food, RULES["food"]["start"] - 2 * RULES["food"]["night_decay_per_hour"])
+        self.assertAlmostEqual(day.stats["food"], RULES["stats"]["food"]["start"] - 2 * RULES["stats"]["food"]["decay_per_hour"])
+        self.assertAlmostEqual(night.stats["food"], RULES["stats"]["food"]["start"] - 2 * RULES["stats"]["food"]["night_decay_per_hour"])
 
     def test_switched_off_overnight_counts_as_night(self):
         st = fresh()
         evening = NOON + 8 * HOUR                              # 22:00
         st.last_tick = evening
         model.tick(st, RULES, evening + 9.5 * HOUR, False)     # back on at 07:30
-        f = RULES["food"]
+        f = RULES["stats"]["food"]
         lost = 1.5 * f["decay_per_hour"] + 8 * f["night_decay_per_hour"]   # 22-23, 07-07:30 + 23-07
-        self.assertAlmostEqual(st.food, f["start"] - lost)
+        self.assertAlmostEqual(st.stats["food"], f["start"] - lost)
 
     def test_music_is_fun_until_it_is_boring(self):
         st = fresh()
-        st.fun = 20
+        st.stats["fun"] = 20
         for m in range(1, 121, 1):
             model.tick(st, RULES, NOON + m * 60, True)
-        self.assertGreater(st.fun, 20)                         # 2 hours of music: nice
+        self.assertGreater(st.stats["fun"], 20)                         # 2 hours of music: nice
         self.assertFalse(model.is_bored(st, RULES, NOON + 119 * 60, True))
-        fun = st.fun
+        fun = st.stats["fun"]
         for m in range(121, 241):
             model.tick(st, RULES, NOON + m * 60, True)
         self.assertTrue(model.is_bored(st, RULES, NOON + 240 * 60, True))
-        self.assertLess(st.fun, fun)                           # now it's sad
+        self.assertLess(st.stats["fun"], fun)                           # now it's sad
         self.assertEqual(mood.current(st, RULES, CURRICULUM, NOON + 240 * 60, music_playing=True).key,
                          "bored")
         run(st, ["ls"], NOON + 241 * 60)                       # one command fixes it
@@ -161,14 +161,14 @@ class TimePasses(unittest.TestCase):
 
     def test_music_tops_out(self):
         st = fresh()
-        st.fun = RULES["fun"]["music_max"] + 20
+        st.stats["fun"] = RULES["music"]["up_to"] + 20
         model.tick(st, RULES, NOON + HOUR, True)
-        self.assertLess(st.fun, RULES["fun"]["music_max"] + 20)
+        self.assertLess(st.stats["fun"], RULES["music"]["up_to"] + 20)
 
     def test_programs_she_starts_are_fun(self):
         st = fresh()
         model.tick(st, RULES, NOON + 60, False, new_programs=2)
-        self.assertGreater(st.fun, RULES["fun"]["start"])
+        self.assertGreater(st.stats["fun"], RULES["stats"]["fun"]["start"])
 
     def test_sleeps_when_left_alone(self):
         st = fresh()
@@ -186,11 +186,11 @@ class TimePasses(unittest.TestCase):
         starving_from = st.starving_since
         self.assertGreaterEqual(t - starving_from, RULES["faint"]["starving_hours"] * HOUR)
         run(st, ["whoami"], t + 60)
-        self.assertEqual(st.food, 0, "a fainted pet can't eat")
+        self.assertEqual(st.stats["food"], 0, "a fainted pet can't eat")
         self.assertEqual(mood.current(st, RULES, CURRICULUM, t + 60).key, "fainted")
         model.revive(st, RULES, t + 120)
         self.assertFalse(st.fainted)
-        self.assertGreaterEqual(st.food, RULES["faint"]["revive_food"])
+        self.assertGreaterEqual(st.stats["food"], RULES["faint"]["revive_to"]["food"])
         self.assertIn("rescuer", st.achievements)
 
     def test_long_gap_is_capped(self):
@@ -213,7 +213,7 @@ class Moods(unittest.TestCase):
 
     def test_hungry_asks_for_a_new_command(self):
         st = fresh()
-        st.food = 10
+        st.stats["food"] = 10
         m = mood.current(st, RULES, CURRICULUM, NOON)
         self.assertEqual(m.key, "hungry")
         self.assertIn("`", m.speech)
@@ -418,7 +418,7 @@ class Engine(unittest.TestCase):
 
     def test_faint_and_rescue(self):
         e = self.engine()
-        e.state.food = 0
+        e.state.stats["food"] = 0
         e.state.starving_since = NOON - 25 * HOUR
         e.tick(NOON + 60, False)
         self.assertTrue(e.state.fainted)

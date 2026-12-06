@@ -60,6 +60,34 @@ sudo nano /etc/default/pi-pet        # change PET_ROTATE_180=0 to 1
 sudo systemctl restart pet-screen
 ```
 
+## Get the newest version
+
+When something new is merged on GitHub ([Mission 13](../missions/13-teamwork.md)):
+
+```bash
+cd ~/pi-pet
+./scripts/update.sh
+```
+
+Run it as yourself, without `sudo` (it asks for your password when it needs it).
+It refuses to run if git has changes you haven't committed, so nothing of yours is
+ever overwritten. It backs up the pet's brain first, in `~/.local/state/pet/backups/`,
+and if the new version crashes it puts the old one back by itself.
+
+## Start over with a new pet
+
+```bash
+cd ~/pi-pet
+./scripts/reset-pet.sh                  # asks first: type NEW
+./scripts/reset-pet.sh --list           # every pet you can go back to
+./scripts/reset-pet.sh --restore FILE   # bring one back
+```
+
+The old pet is never deleted: it's moved into `~/.local/state/pet/backups/`.
+
+(Why not just delete `state.json`? The screen keeps the pet in memory and saves it
+again a minute later. The script stops the screen first, then swaps the brain.)
+
 ## The pet forgot everything
 
 If the screen program can't read the pet's brain (a typo after editing `state.json`
