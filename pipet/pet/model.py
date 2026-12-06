@@ -110,6 +110,15 @@ def is_night(now: float, rules: dict) -> bool:
     return hour >= start or hour < end if start > end else start <= hour < end
 
 
+def night_share(start: float, end: float, rules: dict, step: float = 600) -> float:
+    """How much of the time from start to end was night, from 0 to 1.
+
+    The Pi may have been switched off all night: that time still counts as night.
+    """
+    n = max(1, round((end - start) / step))
+    return sum(is_night(end - (i + 0.5) * (end - start) / n, rules) for i in range(n)) / n
+
+
 def _clamp(v: float, hi: float) -> float:
     return max(0.0, min(hi, v))
 
@@ -226,13 +235,17 @@ def tick(state: PetState, rules: dict, now: float, music_playing: bool,
     if not state.last_tick:
         state.last_tick = now
         return events
-    hours = max(0.0, min(now - state.last_tick, 3 * 24 * 3600)) / 3600
+    # Usually a minute, but after the Pi was off it's the whole time it was off
+    # (the clock knows), up to 3 days.
+    seconds = max(0.0, min(now - state.last_tick, 3 * 24 * 3600))
+    hours = seconds / 3600
     state.last_tick = now
     food_rules, fun_rules = rules["food"], rules["fun"]
 
-    night = is_night(now, rules)
-    state.food = _clamp(state.food - hours * (food_rules["night_decay_per_hour"] if night
-                                             else food_rules["decay_per_hour"]), food_rules["max"])
+    night = night_share(now - seconds, now, rules)
+    state.food = _clamp(state.food - hours * (night * food_rules["night_decay_per_hour"]
+                                             + (1 - night) * food_rules["decay_per_hour"]),
+                        food_rules["max"])
     if music_playing:
         if state.music_since is None:
             state.music_since = now

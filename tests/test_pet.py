@@ -133,6 +133,15 @@ class TimePasses(unittest.TestCase):
         self.assertAlmostEqual(day.food, RULES["food"]["start"] - 2 * RULES["food"]["decay_per_hour"])
         self.assertAlmostEqual(night.food, RULES["food"]["start"] - 2 * RULES["food"]["night_decay_per_hour"])
 
+    def test_switched_off_overnight_counts_as_night(self):
+        st = fresh()
+        evening = NOON + 8 * HOUR                              # 22:00
+        st.last_tick = evening
+        model.tick(st, RULES, evening + 9.5 * HOUR, False)     # back on at 07:30
+        f = RULES["food"]
+        lost = 1.5 * f["decay_per_hour"] + 8 * f["night_decay_per_hour"]   # 22-23, 07-07:30 + 23-07
+        self.assertAlmostEqual(st.food, f["start"] - lost)
+
     def test_music_is_fun_until_it_is_boring(self):
         st = fresh()
         st.fun = 20
