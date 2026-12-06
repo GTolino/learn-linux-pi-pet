@@ -19,6 +19,8 @@ M4A all work. Folders inside it are fine (`~/Music/Artist/Album/song.mp3`).
 
 New songs show up by themselves (or: hold the button → **System › Rescan music folder**).
 The song name and artist come from **tags** stored inside the file.
+A song without tags still plays: the screen shows its file name, and in the
+**Library** it's under **Unknown artist** (at the end of the list).
 
 ## The button
 

@@ -57,6 +57,20 @@ class MusicInfo(unittest.TestCase):
         # proves we never sent the old 'list album artist X' syntax
         self.assertFalse(any(c[0] == "list" and len(c) > 3 for c in self.server.commands))
 
+    def test_songs_without_tags_are_in_the_library(self):
+        """An untagged M4A or MP3 shows up as Unknown artist › Unknown album, last in the list."""
+        from types import SimpleNamespace
+        from pipet.ui.menu_tree import MenuTree
+        tree = MenuTree(SimpleNamespace(player=self.player))
+        artists = [item.text() for item in tree.library()]
+        self.assertEqual(artists[-1], "Unknown artist")
+        self.assertIn("Daft Punk", artists)
+        albums = tree.albums("")
+        self.assertEqual([item.text() for item in albums], ["All songs", "Unknown album"])
+        albums[1].action()
+        s = self.player.status()
+        self.assertEqual((s.track.title, s.queue_length), ("track07.mp3", 1))
+
     def test_controls(self):
         self.player.play_artist("Daft Punk")
         self.player.toggle()

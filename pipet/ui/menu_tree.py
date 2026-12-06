@@ -20,6 +20,9 @@ from pipet.pet import achievements, model
 from pipet.ui import render
 from pipet.ui.menu import BACK, CLOSE, NONE, STAY, Item, confirm
 
+UNKNOWN_ARTIST = "Unknown artist"     # songs with no artist tag (MPD calls it "")
+UNKNOWN_ALBUM = "Unknown album"
+
 
 def then(action: Callable[[], object], result: Optional[str]) -> Callable[[], Optional[str]]:
     """An item action that runs `action`, then tells the menu `result`."""
@@ -64,12 +67,13 @@ class MenuTree:
         if not artists:
             return info("No music found", "Copy songs to ~/Music", "then: System > Rescan")
         items = [Item("Shuffle everything", action=then(self.player.play_everything, CLOSE))]
-        items += [Item(a, children=lambda a=a: self.albums(a)) for a in artists]
+        items += [Item(a or UNKNOWN_ARTIST, children=lambda a=a: self.albums(a)) for a in artists]
         return items
 
     def albums(self, artist: str) -> List[Item]:
         items = [Item("All songs", action=then(lambda: self.player.play_artist(artist), CLOSE))]
-        items += [Item(al, action=then(lambda al=al: self.player.play_album(artist, al), CLOSE))
+        items += [Item(al or UNKNOWN_ALBUM,
+                       action=then(lambda al=al: self.player.play_album(artist, al), CLOSE))
                   for al in self.player.albums(artist)]
         return items
 

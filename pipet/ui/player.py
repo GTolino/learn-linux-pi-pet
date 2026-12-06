@@ -57,15 +57,20 @@ def _filter(**tags: str) -> str:
 
 
 def _values(rows, key: str) -> List[str]:
-    """MPD's `list` answer differs between library versions; normalise it."""
+    """MPD's `list` answer differs between library versions; normalise it.
+
+    MPD answers "" for songs that don't have the tag (an M4A or MP3 with no
+    artist, say). It's kept, sorted last, so those songs can still be found:
+    the filter (artist == "") matches exactly them.
+    """
     out = []
     for row in rows:
         value = _lower_keys(row).get(key) if isinstance(row, dict) else row
         if isinstance(value, list):
             out.extend(value)
-        elif value:
+        elif value is not None:
             out.append(value)
-    return sorted(set(out), key=str.lower)
+    return sorted(set(out), key=lambda v: (v == "", v.lower()))
 
 
 class MpdPlayer:
