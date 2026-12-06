@@ -233,11 +233,18 @@ class Moods(unittest.TestCase):
                 missing = [c for c in face if ord(c) not in cmap]
                 self.assertEqual(missing, [], f"{key}: {face}")
         except ImportError:   # no fontTools: compare against the "missing glyph" box instead
+            from PIL import Image, ImageDraw
             f = ImageFont.truetype(str(path), 28)
-            tofu = f.getmask("\U000F0000").tobytes()
+
+            def pixels(c):   # works with any Pillow, old or new
+                img = Image.new("L", (40, 40))
+                ImageDraw.Draw(img).text((4, 4), c, font=f, fill=255)
+                return img.tobytes()
+
+            tofu = pixels("\U000F0000")
             for key, face in faces.FACES.items():
                 for c in face:
-                    self.assertNotEqual(f.getmask(c).tobytes(), tofu, f"{key}: {c!r}")
+                    self.assertTrue(pixels(c) != tofu, f"{key}: {c!r} would be an empty box")
 
 
 class Hook(unittest.TestCase):
