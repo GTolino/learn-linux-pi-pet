@@ -102,10 +102,10 @@ files (the Pi uses DejaVu; a Mac falls back to Arial).
 - [ ] Run `yes > /dev/null` in two terminals for a few minutes: CPU %, temperature and the
       "busy" face respond. `pkill yes` after.
 - [ ] Start `htop` and leave it a couple of minutes: fun goes up (new long-running program).
-- [ ] Faint test without waiting a day: `sudo systemctl stop pet-screen`, edit
-      `~/.local/state/pet/state.json` (inside `"stats"`, `"food": 0`; and `"starving_since": 1`),
-      start it again.
+- [ ] Faint test without waiting a day: `./scripts/faint-test.sh` (backs the pet up, sets food
+      to 0 and `"starving_since": 1`, restarts the screen).
       The rescue hint appears within a minute and `~/.pet` exists. Solve it and `pet revive`.
+      Undo it with the `reset-pet.sh --restore` line the script prints.
 
 **Getting in**
 - [ ] **System › IP address** shows the Pi's IP and an `ssh` line that works from a laptop.
@@ -138,6 +138,7 @@ On the Pi, as her user (not with `sudo`):
 | | |
 |---|---|
 | `./scripts/update.sh` | `git pull` of `main` + restart, safely: refuses if there are uncommitted changes or she's on a branch; fast-forward only; renders every screen with the new code before touching the real one; backs up `state.json` (keeps the last 10 in `~/.local/state/pet/backups/`); installs a changed service file or shell hook; restarts and watches for 15 s. If the preview or the restart fails, it resets to the old commit and restores the brain. |
+| `./scripts/faint-test.sh` | Makes the pet faint now, to test the rescue puzzle. Backs it up first and prints the line that undoes it. |
 | `./scripts/reset-pet.sh` | A new pet. Stops the screen (the only writer), moves `state.json` to `backups/`, removes the rescue puzzle, starts the screen. `--list` / `--restore FILE` bring an old pet back. |
 
 The pet's data never lives in the repo, so `git pull` can't touch it. A new pet starts
