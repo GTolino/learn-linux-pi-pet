@@ -12,6 +12,12 @@ require_not_root
 STATE="$STATE_DIR/state.json"
 [[ -f $STATE ]] || die "There's no pet yet ($STATE is missing). Start the screen first."
 
+# Twice in a row would back up the starving pet, not the one you want back.
+if python3 -c 'import json, sys; pet = json.load(open(sys.argv[1]))
+sys.exit(0 if pet.get("fainted") or pet.get("starving_since") == 1 else 1)' "$STATE"; then
+  die "It's already fainted (or about to). Your backups:  $SCRIPTS/reset-pet.sh --list"
+fi
+
 read -r -p "This makes your pet faint (it's backed up first). Type FAINT to go ahead: " answer
 [[ $answer == FAINT ]] || die "Nothing changed."
 
@@ -41,4 +47,4 @@ note "Within a minute it faints and shows a hint. Then try:"
 note "  ls -a ~                  the puzzle folder ~/.pet appears"
 note "  pet revive nope-00       wrong code: 'Keep looking!'"
 note "  pet revive <the code>    'You saved me!'"
-note "Undo the test:  ./scripts/reset-pet.sh --restore $backup"
+note "Undo the test:  $SCRIPTS/reset-pet.sh --restore $backup"

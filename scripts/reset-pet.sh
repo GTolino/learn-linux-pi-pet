@@ -45,7 +45,7 @@ case "${1:-}" in
 
   --restore)
     file="${2:-}"
-    [[ -f $file ]] || die "Which backup? See them with:  ./scripts/reset-pet.sh --list"
+    [[ -f $file ]] || die "Which backup? See them with:  $SCRIPTS/reset-pet.sh --list"
     python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$file" 2>/dev/null \
       || die "$file isn't a pet's brain (it isn't valid JSON)."
     step "Bringing back $(describe "$file")"
@@ -58,7 +58,7 @@ case "${1:-}" in
     exit 0 ;;
 
   "") ;;
-  *) die "Unknown option $1. Try: ./scripts/reset-pet.sh --list" ;;
+  *) die "Unknown option $1. Try: $SCRIPTS/reset-pet.sh --list" ;;
 esac
 
 if [[ -f $STATE ]]; then
@@ -74,4 +74,4 @@ sudo systemctl stop pet-screen              # it saves the current pet as it sto
 remove_rescue_puzzle
 sudo systemctl start pet-screen
 note "A new pet is hatching! Give it a name:  pet name Mochi"
-note "Changed your mind?  ./scripts/reset-pet.sh --list   then   --restore FILE"
+note "Changed your mind?  $SCRIPTS/reset-pet.sh --list   then   --restore FILE"

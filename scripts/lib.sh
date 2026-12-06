@@ -33,6 +33,9 @@ require_not_root() {
 
 die() { echo "$*" >&2; exit 1; }
 
+# For hints that print a command: the full path works from any folder.
+SCRIPTS="$REPO_DIR/scripts"
+
 # The pet's brain and its backups.
 STATE_DIR="$USER_HOME/.local/state/pet"
 BACKUP_DIR="$STATE_DIR/backups"
