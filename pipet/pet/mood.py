@@ -80,7 +80,7 @@ def egg(s: Situation) -> Optional[Mood]:
         return None
     if not s.addresses:
         return _mood("egg", "Almost hatching! Plug my cable into your router.", "No network yet")
-    return _mood("egg", "Connect from a laptop, then type anything to hatch me!",
+    return _mood("egg_hatching", "Connect from a laptop, then type anything to hatch me!",
                  f"ssh {config.PET_USER}@{s.addresses[0][1]}")
 
 

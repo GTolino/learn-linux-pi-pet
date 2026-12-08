@@ -5,6 +5,7 @@ This is the best file to start hacking on: change a number, run
 
 Coordinates: (0, 0) is the top-left corner, x grows right, y grows down.
 """
+import math
 import os
 from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
@@ -12,6 +13,7 @@ from typing import List, Optional, Sequence, Tuple
 from PIL import Image, ImageDraw, ImageFont
 
 from pipet import config
+from pipet.pet.faces import FACES
 from pipet.pisugar import Battery
 from pipet.ui.player import PlayerState
 
@@ -300,10 +302,54 @@ def draw_vitals_bar(d, vitals, battery: Optional[Battery]) -> None:
 
 def draw_pet(d, face: str, name: str, lvl: Optional[int]) -> None:
     """The face, big, with its name and level under it."""
-    d.text((FACE_X, FACE_Y), face, font=font(28, mono=True), fill=BLACK)
+    if face in DRAWN_FACES:
+        DRAWN_FACES[face](d)
+    else:
+        d.text((FACE_X, FACE_Y), face, font=font(28, mono=True), fill=BLACK)
     f = font(11, bold=True)
     label = name if lvl is None else f"{name} · LV {lvl}"
     d.text((FACE_X + 2, NAME_Y), fit(d, label, f, SPEECH_X - 12), font=f, fill=BLACK)
+
+
+# --- the egg: drawn, because no font has a good egg ------------------------------------
+EGG_CX, EGG_TOP, EGG_W, EGG_H = 52, 21, 32, 35     # centre, top, width, height in pixels
+EGG_CRACK_Y = EGG_TOP + 17                          # where the shell breaks
+EGG_LID_LIFT = 3                                    # how far the top of the shell lifts off
+
+
+def egg_outline(cx: float = EGG_CX, top: float = EGG_TOP, w: float = EGG_W, h: float = EGG_H,
+                points: int = 120) -> List[Tuple[float, float]]:
+    """Points around an egg: an oval that's narrower at the top."""
+    out = []
+    for i in range(points):
+        t = 2 * math.pi * i / points
+        x = cx + (w / 2) * math.cos(t) * (1 + 0.16 * math.sin(t))
+        y = top + h / 2 + (h / 2) * math.sin(t)
+        out.append((x, y))
+    return out
+
+
+def draw_egg(d) -> None:
+    """A speckled egg, sitting still: waiting for a network."""
+    d.polygon(egg_outline(), outline=BLACK, width=2)
+    for x, y, r in [(46, 32, 2), (58, 38, 3), (50, 47, 2), (55, 28, 1.5)]:
+        d.ellipse((x - r, y - r, x + r, y + r), fill=BLACK)
+
+
+def draw_egg_hatching(d) -> None:
+    """The top of the shell lifting off, two eyes peeking out: about to hatch."""
+    outline = egg_outline()
+    bottom = [(x, y) for x, y in outline if y >= EGG_CRACK_Y]
+    lid = [(x, y - EGG_LID_LIFT) for x, y in outline if y <= EGG_CRACK_Y - 2]
+    zigzag = [(EGG_CX + dx, EGG_CRACK_Y + dy) for dx, dy in
+              [(-16, 0), (-10, -5), (-4, 0), (2, -5), (8, 0), (13, -4), (16, 0)]]
+    for line in (bottom, zigzag, lid):
+        d.line(line, fill=BLACK, width=2)
+    for ex in (EGG_CX - 6, EGG_CX + 6):
+        d.ellipse((ex - 2, EGG_CRACK_Y + 3, ex + 2, EGG_CRACK_Y + 7), fill=BLACK)
+
+
+DRAWN_FACES = {FACES["egg"]: draw_egg, FACES["egg_hatching"]: draw_egg_hatching}
 
 
 def draw_speech(d, speech: str) -> None:

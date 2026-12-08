@@ -299,6 +299,7 @@ class Egg(unittest.TestCase):
         self.assertEqual((m.key, m.face, m.banner), ("egg", faces.FACES["egg"], "No network yet"))
         self.assertIn("cable", m.speech)
         m = mood.current(st, RULES, CURRICULUM, NOON, addresses=[("eth0", "192.168.1.42")])
+        self.assertEqual(m.face, faces.FACES["egg_hatching"])          # cracking: about to hatch
         self.assertRegex(m.banner, r"^ssh \S+@192\.168\.1\.42$")
         self.assertIn("hatch", m.speech)
 

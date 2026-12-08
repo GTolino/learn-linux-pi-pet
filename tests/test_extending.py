@@ -19,7 +19,7 @@ from pathlib import Path
 from unittest import mock
 
 from pipet import cli
-from pipet.pet import achievements, model
+from pipet.pet import achievements, faces, model
 from pipet.pet.achievements import Achievement, uses
 from pipet.pet.engine import PetEngine
 from pipet.pet.rules import RulesError, check_rules, load_rules
@@ -211,7 +211,20 @@ class EggScreen(unittest.TestCase):
         text = "ssh abcdefghijkl@255.255.255.255"
         d = ImageDraw.Draw(Image.new("1", (render.W, render.H)))
         self.assertLessEqual(d.textlength(text, font=render.font(10, bold=True)), render.W - 8)
-        render.pet_home("(◜ ‿ ◝)", "Connect from a laptop", "Egg", None, [], 0, banner=text)
+        render.pet_home(faces.FACES["egg_hatching"], "Connect from a laptop", "Egg", None, [], 0, banner=text)
+
+    def test_the_eggs_are_drawn_inside_the_face_area(self):
+        """Both drawn eggs stay left of the speech and above the name: nothing overlaps."""
+        from PIL import Image, ImageDraw
+        for key in ("egg", "egg_hatching"):
+            img = Image.new("1", (render.W, render.H), render.WHITE)
+            render.DRAWN_FACES[faces.FACES[key]](ImageDraw.Draw(img))
+            box = img.point(lambda v: 255 - v).getbbox()           # where the black pixels are
+            self.assertIsNotNone(box, key)
+            left, top, right, bottom = box
+            self.assertGreaterEqual(top, render.HEADER_H, key)
+            self.assertLessEqual(bottom, render.NAME_Y, key)
+            self.assertLessEqual(right, render.SPEECH_X - 6, key)
 
     def test_the_screen_reads_the_address_only_while_it_is_an_egg(self):
         from types import SimpleNamespace
