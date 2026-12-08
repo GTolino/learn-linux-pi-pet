@@ -201,7 +201,8 @@ The order she'll probably want, each step reversible:
    requests (missions 12–13; templates in `.github/`).
 2. **Add to it**: a new stat is a `[stats.NAME]` section plus lines in `[gains]`
    (`rules.toml`; the home screen and `pet` draw every stat); a badge is one line in
-   `achievements.py`; a mood is a face plus a function in `mood.MOODS`; a menu entry is
+   `achievements.py`; a mood is a face plus a function in `mood.MOODS` (the first one is `egg`: a pet that hasn't
+   hatched yet, which reads the Pi's address to show the `ssh` line); a menu entry is
    one `Item(...)` in `ui/menu_tree.py`; a new screen is a function in `render.py`
    returning a 250×122 image. The tests (`python3 -m unittest discover -s tests -t .`)
    walk every menu item and check nothing is cut off.

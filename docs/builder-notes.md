@@ -8,13 +8,13 @@ wrapping it up.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install pillow python-mpd2
-.venv/bin/python -m unittest discover -s tests -t .    # 79 tests
+.venv/bin/python -m unittest discover -s tests -t .    # 89 tests
 .venv/bin/python -m tests.test_usability               # prints every screen → button → result
 .venv/bin/python -m pipet preview preview/              # every screen as PNG
 ```
 
 The tests cover:
-- the pet's rules, with a fake clock (eating, the anti-spam cap, boredom, fainting, reviving, levels, achievements)
+- the pet's rules, with a fake clock (the egg and hatching, eating, the anti-spam cap, boredom, fainting, reviving, levels, achievements)
 - the shell hook, in a real `bash -i`
 - the command-log reader and the `/proc`/`/sys` vitals parsing
 - that every face character exists in DejaVu Sans Mono
@@ -138,8 +138,8 @@ On the Pi, as her user (not with `sudo`):
 | | |
 |---|---|
 | `./scripts/update.sh` | `git pull` of `main` + restart, safely: refuses if there are uncommitted changes or she's on a branch; fast-forward only; renders every screen with the new code before touching the real one; backs up `state.json` (keeps the last 10 in `~/.local/state/pet/backups/`); installs a changed service file or shell hook; restarts and watches for 15 s. If the preview or the restart fails, it resets to the old commit and restores the brain. |
-| `./scripts/faint-test.sh` | Makes the pet faint now, to test the rescue puzzle. Backs it up first and prints the line that undoes it. |
-| `./scripts/reset-pet.sh` | A new pet. Stops the screen (the only writer), moves `state.json` to `backups/`, removes the rescue puzzle, starts the screen. `--list` / `--restore FILE` bring an old pet back. |
+| `./scripts/faint-test.sh` | Makes the pet faint now, to test the rescue puzzle. Backs it up first and prints the line that undoes it. Refuses an egg (it can't starve). |
+| `./scripts/reset-pet.sh` | A new pet. Stops the screen (the only writer), moves `state.json` to `backups/`, removes the rescue puzzle, starts the screen. `--list` / `--restore FILE` bring an old pet back. **`--gift`** is for you only, the last thing before wrapping: see below. |
 
 The pet's data never lives in the repo, so `git pull` can't touch it. A new pet starts
 reading `commands.log` at its end, so it doesn't eat the old pet's history.
@@ -150,15 +150,33 @@ login for the private repo (`gh auth login`, Mission 12). Until then, update it 
 
 ## Before wrapping it
 
-Your testing fed the pet! Give her a fresh one:
+Nobody knows her Wi-Fi, so on [hatch day](hatch-day.md) she connects with the Ethernet
+cable first: a new pet is an **egg** that shows "plug my cable into your router", then the
+`ssh` line to type. Her first command hatches it, then she adds her Wi-Fi with
+`sudo raspi-config`.
 
-```bash
-sudo systemctl stop pet-screen
-rm -rf ~/.local/state/pet ~/.pet
-history -c && rm -f ~/.bash_history
-sudo systemctl start pet-screen
-passwd          # keep the temporary password you'll give her
-```
+1. **Set the temporary password** for the card: `passwd`.
+2. **VERIFY once** where Raspberry Pi Imager stored your Wi-Fi password:
+   `nmcli -f NAME,TYPE,FILENAME connection show` and
+   `sudo grep -rIl 'YOUR-WIFI-NAME' /etc /boot/firmware`. `--gift` deletes the
+   NetworkManager connections; any other copy has to go too.
+3. **Rehearse hatch day** exactly as she will:
+   - Gift-wrap (next step). The Pi switches off with the egg on screen.
+   - Plug the cable into your router and switch the Pi on. The egg says *No network yet*,
+     then shows the `ssh` line.
+   - SSH in with that line and type `ls`: it hatches.
+   - `sudo raspi-config` → *System Options* → *Wireless LAN* → your Wi-Fi.
+   - Unplug the cable. **System › IP address** shows the Wi-Fi line, and SSH works over Wi-Fi.
+4. **Gift-wrap for real**, over Wi-Fi with the cable unplugged:
+   ```bash
+    history -c && ~/pi-pet/scripts/reset-pet.sh --gift
+   ```
+   (The leading space keeps that line out of the history.) It asks you to type GIFT,
+   then deletes the pet, every backup, the command log, the shell history and every
+   saved Wi-Fi network. Then it draws the egg and powers off. Your SSH connection
+   drops: that's expected. The e-ink keeps showing the egg in the box.
+5. Write her username and the temporary password on the card, with "start at
+   docs/hatch-day.md" (or print that page).
 
 ## Design notes
 

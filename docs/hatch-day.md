@@ -1,0 +1,108 @@
+# Hatch day
+
+There's an egg on the screen. Something is inside, and it's waiting for you.
+This page gets you from the box to a hatched pet in about 15 minutes.
+
+**You need:** the Pi, the **Ethernet cable** from the box, your home **router**
+(the box your Wi-Fi comes from), a **laptop** at home, and the **card** with your
+username and password.
+
+## 1. Plug it in
+
+Plug the Ethernet cable into the Pi, and the other end into a free socket on the
+back of your router. Use one of the numbered sockets, not the one marked
+*WAN* or *Internet*.
+
+Press the PiSugar button to switch it on. The little green light on the Pi
+flickers while it starts. That takes about a minute.
+
+## 2. Wait for the egg to talk
+
+![](img/21-egg-no-network.png)
+
+At first it says **No network yet**. When the cable is working, it changes to a
+line like this (give it a minute):
+
+![](img/22-egg-ssh.png)
+
+That line is how you reach the Pi from your laptop. Keep it on screen.
+
+## 3. Connect from your laptop
+
+Your laptop has to be on your home Wi-Fi (not a phone hotspot or a guest network).
+Open a **terminal**:
+- **Windows:** press the Start key, type `PowerShell`, press Enter.
+- **Mac:** press Cmd+Space, type `Terminal`, press Enter.
+
+Type the line from the egg exactly, for example:
+
+```bash
+ssh yourname@192.168.1.42
+```
+
+The first time it asks *Are you sure you want to continue connecting?* Type `yes`.
+Then type the password from the card. **Nothing appears while you type a
+password**, not even dots. That's normal: type it and press Enter.
+
+You're in! Everything you type now runs on the Pi.
+
+## 4. Hatch it
+
+First, change your password to one only you know:
+
+```bash
+passwd
+```
+
+It asks for the old one (from the card), then the new one twice. Now look at
+the screen: **your first command hatched the egg!**
+
+![](img/23-hatched.png)
+
+Give it a name (up to 12 letters):
+
+```bash
+pet name Mochi
+```
+
+## 5. Give it your Wi-Fi
+
+So it doesn't need the cable any more:
+
+```bash
+sudo raspi-config
+```
+
+Use the arrow keys and Enter: **System Options** → **Wireless LAN**. If it asks for
+a country, pick yours. Then type your Wi-Fi's **name** (exactly, capitals
+matter) and its **password**. Finish with the arrow keys → **Finish**.
+
+The Pi 3 only sees **2.4 GHz** Wi-Fi. If your router shows two networks, like
+`Home` and `Home-5G`, pick the one without *5G*.
+
+Check it worked:
+
+```bash
+hostname -I
+```
+
+Two addresses: one for the cable, one for Wi-Fi.
+
+## 6. Unplug the cable
+
+Type `exit` to leave the Pi, unplug the cable, and wait half a minute. Hold the
+PiSugar button to open the menu → **System** → **IP address**. It shows the
+`ssh` line for Wi-Fi. Use that one from now on.
+
+You did it. Next: [Mission 01](../missions/01-say-hi.md), and read
+[03 Meet your pet](03-meet-your-pet.md) to learn what it likes to eat.
+
+## If something doesn't work
+
+| What happens | Try this |
+|---|---|
+| Still **No network yet** after two minutes | Check both ends of the cable, try another socket on the router. Then hold the button → **System** → **Reboot** |
+| `ssh` says *timed out* or *could not resolve* | Is the laptop on your home Wi-Fi? Copy the line from the egg again, every dot and number |
+| `ssh` says *Permission denied* | The password is wrong. Capitals matter, and nothing shows while you type |
+| No free socket on the router, or no laptop | Use a TV or monitor instead: [02 First boot, option A](02-first-boot.md). Add your Wi-Fi with the network icon at the top right of the desktop. The first command you type in a terminal hatches the egg |
+| You forgot the new password | Ask the person who gave you the Pi: it can be fixed from another computer |

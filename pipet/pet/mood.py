@@ -2,15 +2,16 @@
 
 The first feeling in MOODS that applies wins, so the order is the priority:
 
-    fainted > reaction (just learned something!) > sick (the Pi isn't well)
+    egg > fainted > reaction (just learned something!) > sick (the Pi isn't well)
     > sleeping > hungry > bored > busy > (otherwise) happy or neutral
 
 Add a mood: write a function like the ones below that returns a Mood (or None
 when it doesn't apply), put it in MOODS, and give it a face in faces.py.
 """
 from dataclasses import dataclass
-from typing import Callable, List, Optional
+from typing import Callable, List, Optional, Sequence, Tuple
 
+from pipet import config
 from pipet.pet import model
 from pipet.pet.faces import FACES
 from pipet.pet.rules import FOOD
@@ -22,6 +23,7 @@ class Mood:
     key: str
     face: str
     speech: str
+    banner: str = ""                 # a bold line in place of the stats (the egg's ssh line)
 
 
 @dataclass
@@ -33,10 +35,11 @@ class Situation:
     now: float
     vitals: object = None            # sources.Vitals, or None if unknown
     music_playing: bool = False
+    addresses: Sequence[Tuple[str, str]] = ()   # [("eth0", "192.168.1.42")]: only read for the egg
 
 
-def _mood(key: str, speech: str) -> Mood:
-    return Mood(key, FACES[key], speech)
+def _mood(key: str, speech: str, banner: str = "") -> Mood:
+    return Mood(key, FACES[key], speech, banner)
 
 
 REACTIONS = {
@@ -45,6 +48,7 @@ REACTIONS = {
     "achievement": ("proud",   "Achievement: {d}!"),
     "confused":    ("confused", "`{d}`? Never heard of it. Typo? (exit code 127 = not found)"),
     "revived":     ("love",    "You saved me! Thank you!!"),
+    "hatched":     ("excited", "I hatched! Hi!! Give me a name, like: pet name Mochi"),
     "said":        ("happy",   "{d}"),
 }
 
@@ -69,6 +73,16 @@ def pi_problems(vitals, rules: dict) -> List[tuple]:
 
 
 # --- the moods, in order -------------------------------------------------------------
+
+def egg(s: Situation) -> Optional[Mood]:
+    """Not hatched yet: say how to get in. The first command typed hatches it."""
+    if s.state.hatched:
+        return None
+    if not s.addresses:
+        return _mood("egg", "Almost hatching! Plug my cable into your router.", "No network yet")
+    return _mood("egg", "Connect from a laptop, then type anything to hatch me!",
+                 f"ssh {config.PET_USER}@{s.addresses[0][1]}")
+
 
 def fainted(s: Situation) -> Optional[Mood]:
     if not s.state.fainted:
@@ -136,14 +150,14 @@ def is_happy(state: PetState, rules: dict) -> bool:
 
 
 MOODS: List[Callable[[Situation], Optional[Mood]]] = [
-    fainted, reacting, unwell, sleeping, hungry, bored, busy,
+    egg, fainted, reacting, unwell, sleeping, hungry, bored, busy,
 ]
 
 
 def current(state: PetState, rules: dict, curriculum: list, now: float,
-            vitals=None, music_playing: bool = False) -> Mood:
+            vitals=None, music_playing: bool = False, addresses=()) -> Mood:
     """The pet's mood right now: the first of MOODS that applies, or calm."""
-    s = Situation(state, rules, curriculum, now, vitals, music_playing)
+    s = Situation(state, rules, curriculum, now, vitals, music_playing, addresses)
     for mood in MOODS:
         found = mood(s)
         if found:

@@ -17,7 +17,7 @@ from typing import Dict, List, Optional
 
 from pipet.pet import achievements
 from pipet.pet.rules import FOOD, gains, stat_names
-from pipet.pet.state import CommandEvent, Event, PetState
+from pipet.pet.state import CommandEvent, Event, PetState, starting_stats
 
 COMMAND_NOT_FOUND = 127          # bash's exit code when there's no such command
 MAX_CATCH_UP_HOURS = 72          # after the Pi was off longer than this, count only 3 days
@@ -118,7 +118,10 @@ def award(state: PetState, rules: dict, key: str, now: float, events: List[Event
 # --- you ran a command ------------------------------------------------------------------
 
 def apply_command(state: PetState, ev: CommandEvent, rules: dict) -> List[Event]:
-    """You ran a command: the pet eats, learns, maybe earns a badge or a level."""
+    """You ran a command: the pet eats, learns, maybe earns a badge or a level.
+    The very first command hatches the egg."""
+    if not state.hatched:
+        return _hatch(state, ev, rules)
     events: List[Event] = []
     now, level_before = ev.ts, level(state, rules)
     _note_command_time(state, now)
@@ -135,6 +138,16 @@ def apply_command(state: PetState, ev: CommandEvent, rules: dict) -> List[Event]
     for key in achievements.newly_earned(state, ev):
         award(state, rules, key, now, events)
     _announce_level_up(state, rules, level_before, now, events)
+    return events
+
+
+def _hatch(state: PetState, ev: CommandEvent, rules: dict) -> List[Event]:
+    """Out of the egg: born now, with fresh stats (however long it sat in its box).
+    The command still counts, and "hatched" comes last, so it's what the screen shows."""
+    state.hatched, state.born, state.last_tick = True, ev.ts, ev.ts
+    state.stats = starting_stats(rules)
+    events = apply_command(state, ev, rules)
+    _emit(state, events, "hatched", "", ev.ts)
     return events
 
 
@@ -193,7 +206,7 @@ def tick(state: PetState, rules: dict, now: float, music_playing: bool,
     was off (the clock knows), up to MAX_CATCH_UP_HOURS.
     """
     events: List[Event] = []
-    if not state.last_tick:
+    if not state.last_tick or not state.hatched:   # an egg doesn't get hungry or bored
         state.last_tick = now
         return events
     hours = _hours_since_last_tick(state, now)

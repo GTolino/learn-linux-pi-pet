@@ -48,11 +48,15 @@ def _bar(value: float, width: int = 10) -> str:
 
 def cmd_status(_args) -> None:
     from pipet.pet import mood
+    from pipet.pet.faces import FACES
     from pipet.pet.sources import VitalsReader
     rules, curriculum = load_rules(), load_curriculum()
     st = _state(rules)
     if st is None:
         print("No pet yet! Is the screen running?  systemctl status pet-screen")
+        return
+    if not st.hatched:                  # this very command hatches it, right after it finishes
+        print(f"\n   {FACES['egg']}    An egg! You just typed a command: look at the screen, it's hatching.\n")
         return
     vitals = VitalsReader().read(pisugar.battery())
     m = mood.current(st, rules, curriculum, time.time(), vitals)

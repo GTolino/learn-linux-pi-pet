@@ -4,6 +4,7 @@
 #   ./scripts/reset-pet.sh                  a new pet (asks first)
 #   ./scripts/reset-pet.sh --list           the pets you can go back to
 #   ./scripts/reset-pet.sh --restore FILE   bring back a pet from a backup
+#   ./scripts/reset-pet.sh --gift           for the gift-giver only: factory-fresh, then off
 #
 # Only the screen is allowed to write the pet's brain (state.json), so this
 # stops the screen, swaps the brain, and starts the screen again.
@@ -36,7 +37,44 @@ remove_rescue_puzzle() {   # only folders the pet made itself (they have the mar
   return 0
 }
 
+# --gift, step 2. Runs on its own (systemd-run), because forgetting the Wi-Fi drops
+# an SSH connection over Wi-Fi. The screen starts after that, so the egg left on
+# the e-ink in the box says "plug my cable", not your home network's address.
+GIFT_JOB='
+sleep 3
+nmcli -t -f UUID,TYPE connection show | while IFS=: read -r uuid type; do
+  [[ $type == 802-11-wireless ]] && nmcli connection delete uuid "$uuid"
+done
+systemctl start pet-screen
+sleep 40
+systemctl poweroff
+'
+
 case "${1:-}" in
+  --gift)
+    cat <<EOF
+Gift wrap: makes this Pi factory-fresh for its new owner, then switches it off.
+  - deletes the pet, every backup and the command log (no going back)
+  - deletes the shell history and every saved Wi-Fi network
+  - shows the egg on the screen and powers off (the e-ink keeps the egg)
+If you're connected over Wi-Fi, the connection drops: that's expected.
+EOF
+    if ip -4 -o addr show eth0 scope global 2>/dev/null | grep -q inet; then
+      note "The Ethernet cable is plugged in: unplug it first, or the egg in the box"
+      note "shows this network's address instead of 'plug my cable'."
+    fi
+    read -r -p "Type GIFT to go ahead: " answer
+    [[ $answer == GIFT ]] || die "Nothing changed."
+    step "Wiping the pet"
+    sudo systemctl stop pet-screen
+    rm -rf -- "$STATE_DIR"
+    remove_rescue_puzzle
+    rm -f -- "$USER_HOME/.bash_history"
+    step "Forgetting Wi-Fi, drawing the egg, switching off (about a minute)"
+    sudo systemd-run --unit=pi-pet-gift --collect --quiet /bin/bash -c "$GIFT_JOB"
+    note "Wait until the screen shows the egg and the Pi's green light stops blinking."
+    exit 0 ;;
+
   --list)
     ls -1r "$BACKUP_DIR"/state-*.json 2>/dev/null | while read -r f; do
       printf '%s\n    %s\n' "$f" "$(describe "$f")"
@@ -73,5 +111,5 @@ sudo systemctl stop pet-screen              # it saves the current pet as it sto
 [[ -f $STATE ]] && back_up reset
 remove_rescue_puzzle
 sudo systemctl start pet-screen
-note "A new pet is hatching! Give it a name:  pet name Mochi"
+note "A new egg! Type any command to hatch it, then name it:  pet name Mochi"
 note "Changed your mind?  $SCRIPTS/reset-pet.sh --list   then   --restore FILE"

@@ -29,8 +29,8 @@ ssh-copy-id yourname@pi-pet.local
 
 ## Another Wi-Fi network
 
-The Pi already knows your home Wi-Fi and joins it by itself. To add another one
-(at a friend's house, say):
+The Pi joins the Wi-Fi you gave it on [hatch day](hatch-day.md) by itself. To add
+another one (at a friend's house, say):
 
 - **On the desktop:** click the network icon at the top right and pick the network.
 - **Without a screen:** connect the Ethernet cable, SSH in, then `sudo raspi-config`

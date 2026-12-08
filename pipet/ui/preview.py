@@ -116,4 +116,17 @@ def render_all(out: Path) -> int:
     app.message = None
     app.view = "pet"
     shot("20-pet-charging")
+
+    # a brand-new pet is an egg: it says how to connect, the first command hatches it
+    st.hatched, st.last_event = False, None
+    app.sys.batt = Battery(78, False)
+    app.sys.ips = []
+    app.refresh_sensors()
+    shot("21-egg-no-network")
+    app.sys.ips = [("eth0", "192.168.1.42")]
+    app.refresh_sensors()
+    shot("22-egg-ssh")
+    model.apply_command(st, CommandEvent(clock["now"], 0, ["passwd"]), engine.rules)
+    app.refresh_sensors()
+    shot("23-hatched")
     return app.display.count

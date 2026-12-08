@@ -256,9 +256,9 @@ STATS_Y = 78
 MUSIC_LINE_Y = 96
 
 
-def pet_home(face: str, speech: str, name: str, lvl: int, stats: Sequence[Tuple[str, float]],
+def pet_home(face: str, speech: str, name: str, lvl: Optional[int], stats: Sequence[Tuple[str, float]],
              learned: int, vitals=None, battery: Optional[Battery] = None,
-             music: Optional[PlayerState] = None) -> Image.Image:
+             music: Optional[PlayerState] = None, banner: str = "") -> Image.Image:
     """The home screen: Pi vitals on top, the pet and what it says, stats, the song.
 
         48°C CPU 12% PROC 112 UP 3h         78% ▭
@@ -268,12 +268,17 @@ def pet_home(face: str, speech: str, name: str, lvl: int, stats: Sequence[Tuple[
         ▶ One More Time · Daft Punk
 
     stats is [(label, percent)], one bar each: [("FOOD", 72), ("FUN", 64)].
+    banner, if given, is a bold line drawn instead of the stats (the egg's ssh line).
+    lvl None: no level shown (an egg).
     """
     img, d = new_canvas()
     draw_vitals_bar(d, vitals, battery)
     draw_pet(d, face, name, lvl)
     draw_speech(d, speech)
-    draw_stats(d, stats, learned)
+    if banner:
+        draw_banner(d, banner)
+    else:
+        draw_stats(d, stats, learned)
     draw_music_strip(d, music)
     return img
 
@@ -293,11 +298,12 @@ def draw_vitals_bar(d, vitals, battery: Optional[Battery]) -> None:
     draw_battery(d, battery, W - 3, 1)
 
 
-def draw_pet(d, face: str, name: str, lvl: int) -> None:
+def draw_pet(d, face: str, name: str, lvl: Optional[int]) -> None:
     """The face, big, with its name and level under it."""
     d.text((FACE_X, FACE_Y), face, font=font(28, mono=True), fill=BLACK)
     f = font(11, bold=True)
-    d.text((FACE_X + 2, NAME_Y), fit(d, f"{name} · LV {lvl}", f, SPEECH_X - 12), font=f, fill=BLACK)
+    label = name if lvl is None else f"{name} · LV {lvl}"
+    d.text((FACE_X + 2, NAME_Y), fit(d, label, f, SPEECH_X - 12), font=f, fill=BLACK)
 
 
 def draw_speech(d, speech: str) -> None:
@@ -327,6 +333,14 @@ def draw_stats(d, stats: Sequence[Tuple[str, float]], learned: int) -> None:
         x = 4 + round(i * slot)
         d.text((x, STATS_Y - 1), label, font=label_font, fill=BLACK)
         draw_bar(d, x + round(label_w) + 4, STATS_Y, bar_w, 9, value)
+
+
+def draw_banner(d, text: str) -> None:
+    """One bold line across the stats row, as big as fits."""
+    for size in (12, 11, 10):
+        if d.textlength(text, font=font(size, bold=True)) <= W - 8:
+            break
+    d.text((4, STATS_Y - 3), fit(d, text, font(size, bold=True), W - 8), font=font(size, bold=True), fill=BLACK)
 
 
 def draw_music_strip(d, music: Optional[PlayerState]) -> None:

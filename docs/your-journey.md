@@ -37,7 +37,7 @@ No rush, and no tests. These are only suggestions:
 
 | When | What |
 |---|---|
-| Day 1 | [Put it together](01-assembly.md), [first boot](02-first-boot.md), [Mission 01](../missions/01-say-hi.md) |
+| Day 1 | [Put it together](01-assembly.md), [hatch day](hatch-day.md), [Mission 01](../missions/01-say-hi.md) |
 | First week | Missions [02](../missions/02-feed-it.md) to [04](../missions/04-pipes.md): moving around, the pet's brain, pipes. Read [03 Meet your pet](03-meet-your-pet.md) and [04 Music](04-music.md) |
 | Second week | Missions [05](../missions/05-install-programs.md) to [08](../missions/08-pi-doctor.md): installing things, your first script, music from the terminal, the Pi's health |
 | After that | Missions [09](../missions/09-services.md) to [14](../missions/14-your-network.md): services, changing the pet's rules and face, git, teamwork on GitHub, networks |

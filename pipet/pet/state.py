@@ -49,6 +49,7 @@ class PetState:
     music_since: Optional[float] = None   # music playing non-stop (with no commands) since
     starving_since: Optional[float] = None
     fainted: bool = False
+    hatched: bool = True               # a new pet is an egg until its first command
     rescue: Optional[dict] = None      # the puzzle to solve when fainted
     last_event: Optional[dict] = None  # the latest reaction, for the screen
     log_offset: int = 0                # how far into commands.log we've read
@@ -56,8 +57,8 @@ class PetState:
 
     @classmethod
     def newborn(cls, rules: dict, now: float) -> "PetState":
-        """A brand-new pet, with every stat at its starting value."""
-        return cls(born=now, stats={name: float(rules["stats"][name]["start"]) for name in stat_names(rules)},
+        """A brand-new pet: an egg, with every stat at its starting value."""
+        return cls(born=now, stats=starting_stats(rules), hatched=False,
                    last_activity_at=now, last_tick=now)
 
     def to_dict(self) -> dict:
@@ -77,8 +78,13 @@ class PetState:
 
     def add_missing_stats(self, rules: dict) -> None:
         """A stat added to rules.toml after the pet was born starts at its start value."""
-        for name in stat_names(rules):
-            self.stats.setdefault(name, float(rules["stats"][name]["start"]))
+        for name, start in starting_stats(rules).items():
+            self.stats.setdefault(name, start)
+
+
+def starting_stats(rules: dict) -> Dict[str, float]:
+    """Every stat at its start value from rules.toml: {"food": 70.0, "fun": 60.0}."""
+    return {name: float(rules["stats"][name]["start"]) for name in stat_names(rules)}
 
 
 def _upgrade(data: dict) -> dict:
@@ -98,7 +104,7 @@ _NUMBER, _TEXT, _FLAG, _MAYBE_NUMBER, _MAYBE_DICT = "number", "text", "flag", "n
 _TYPES = {
     "name": _TEXT, "born": _NUMBER, "xp": _NUMBER, "last_command_at": _NUMBER,
     "last_activity_at": _NUMBER, "last_tick": _NUMBER, "gain_hour": _NUMBER,
-    "music_since": _MAYBE_NUMBER, "starving_since": _MAYBE_NUMBER, "fainted": _FLAG,
+    "music_since": _MAYBE_NUMBER, "starving_since": _MAYBE_NUMBER, "fainted": _FLAG, "hatched": _FLAG,
     "rescue": _MAYBE_DICT, "last_event": _MAYBE_DICT, "log_offset": _NUMBER, "log_inode": _NUMBER,
 }
 

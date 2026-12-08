@@ -47,6 +47,7 @@ class App:
         self.message: Optional[tuple] = None     # (title, lines, footer)
         self.battery = None
         self.vitals = None
+        self.addresses = []          # the Pi's network addresses, read only while it's an egg
         self.sleep_at: Optional[float] = None    # sleep timer deadline (time.monotonic)
         self.last_press = time.monotonic()
         self.last_draw = 0.0
@@ -77,6 +78,10 @@ class App:
             self.vitals = self.sys.vitals(self.battery)
         except Exception:
             self.vitals = None
+        try:                         # the egg shows how to connect (reading it, never changing it)
+            self.addresses = [] if self.engine.state.hatched else self.sys.addresses()
+        except Exception:
+            self.addresses = []
 
     # --- things the menu uses ---------------------------------------------------------
     def show_message(self, title: str, lines: List[str], footer: str = "any button: back") -> None:
@@ -120,9 +125,10 @@ class App:
 
     def render_pet(self):
         st, playing = self.engine.state, self.status()
-        m = self.engine.mood(self.clock(), self.vitals, playing.state == "play")
-        return render.pet_home(m.face, m.speech, st.name, self.engine.level, self.engine.stat_bars(),
-                               len(st.known), self.vitals, self.battery, playing)
+        m = self.engine.mood(self.clock(), self.vitals, playing.state == "play", self.addresses)
+        name, lvl = (st.name, self.engine.level) if st.hatched else ("Egg", None)
+        return render.pet_home(m.face, m.speech, name, lvl, self.engine.stat_bars(),
+                               len(st.known), self.vitals, self.battery, playing, banner=m.banner)
 
     def draw(self, name: str = "") -> None:
         """Put the picture on the screen, unless it's the same as last time (e-ink is slow)."""

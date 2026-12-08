@@ -5,6 +5,10 @@ Linux is an operating system, like Windows or macOS. It runs most of the
 internet's servers, every Android phone and lots of gadgets, and almost all of it
 can be controlled by typing commands. That's what your pet is here to help you learn.
 
+**The very first time?** There's an egg on the screen: follow [Hatch day](hatch-day.md).
+It gets you connected with the cable and hatches your pet. This page is for every
+time after that.
+
 ## Option A: with a monitor, keyboard and mouse
 
 1. Plug in the HDMI screen, keyboard and mouse, then press the PiSugar button
@@ -50,7 +54,7 @@ ls
 ```
 
 Each one is a command the pet has never tasted, so it gets excited and its
-FOOD bar goes up. Give it a name:
+FOOD bar goes up. (Still an egg? Your first command hatches it.) Give it a name:
 
 ```bash
 pet name Mochi

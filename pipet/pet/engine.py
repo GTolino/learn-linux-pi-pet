@@ -179,8 +179,8 @@ class PetEngine:
     def level(self) -> int:
         return model.level(self.state, self.rules)
 
-    def mood(self, now: float, vitals=None, music_playing: bool = False) -> mood.Mood:
-        return mood.current(self.state, self.rules, self.curriculum, now, vitals, music_playing)
+    def mood(self, now: float, vitals=None, music_playing: bool = False, addresses=()) -> mood.Mood:
+        return mood.current(self.state, self.rules, self.curriculum, now, vitals, music_playing, addresses)
 
     def cravings(self, limit: int = 3) -> list:
         return model.cravings(self.state, self.rules, self.curriculum, limit)

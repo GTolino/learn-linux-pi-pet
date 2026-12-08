@@ -12,6 +12,11 @@ require_not_root
 STATE="$STATE_DIR/state.json"
 [[ -f $STATE ]] || die "There's no pet yet ($STATE is missing). Start the screen first."
 
+# An egg can't get hungry: it has to hatch first.
+if python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1])).get("hatched") is False else 1)' "$STATE"; then
+  die "It's still an egg, and eggs can't get hungry. Hatch it first: type any command."
+fi
+
 # Twice in a row would back up the starving pet, not the one you want back.
 if python3 -c 'import json, sys; pet = json.load(open(sys.argv[1]))
 sys.exit(0 if pet.get("fainted") or pet.get("starving_since") == 1 else 1)' "$STATE"; then

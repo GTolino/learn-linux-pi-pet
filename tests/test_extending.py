@@ -28,6 +28,13 @@ from pipet.ui import render
 from pipet.ui.menu import Item, Menu
 
 RULES = load_rules()
+
+
+def hatched(rules, now):
+    """A new pet that's out of its egg."""
+    st = PetState.newborn(rules, now)
+    st.hatched = True
+    return st
 NOON = time.mktime(time.localtime()[:3] + (14, 0, 0, 0, 0, -1))
 HOUR = 3600
 
@@ -55,7 +62,7 @@ class NewStat(unittest.TestCase):
                                 gains__new_command={"food": 10, "fun": 5, "xp": 10, "energy": 3})
 
     def test_it_decays_and_commands_feed_it(self):
-        st = PetState.newborn(self.rules, NOON)
+        st = hatched(self.rules, NOON)
         self.assertEqual(st.stats["energy"], 40)
         model.tick(st, self.rules, NOON + 2 * HOUR, False)
         self.assertAlmostEqual(st.stats["energy"], 36)
@@ -188,13 +195,37 @@ class FaintedPet(unittest.TestCase):
         self.assertFalse(e.state.fainted)
 
     def test_cant_eat_but_still_learns_and_keeps_its_hourly_allowance(self):
-        st = PetState.newborn(RULES, NOON)
+        st = hatched(RULES, NOON)
         st.fainted, st.stats["food"] = True, 0
         xp = st.xp
         model.apply_command(st, command("ls", NOON), RULES)
         self.assertEqual(st.stats["food"], 0)
         self.assertGreater(st.xp, xp)
         self.assertEqual(st.gained_this_hour.get("food", 0), 0)
+
+
+class EggScreen(unittest.TestCase):
+    def test_a_long_ssh_line_fits(self):
+        """12-letter username, longest IPv4 address: no '...' at the smallest size."""
+        from PIL import Image, ImageDraw
+        text = "ssh abcdefghijkl@255.255.255.255"
+        d = ImageDraw.Draw(Image.new("1", (render.W, render.H)))
+        self.assertLessEqual(d.textlength(text, font=render.font(10, bold=True)), render.W - 8)
+        render.pet_home("(◜ ‿ ◝)", "Connect from a laptop", "Egg", None, [], 0, banner=text)
+
+    def test_the_screen_reads_the_address_only_while_it_is_an_egg(self):
+        from types import SimpleNamespace
+        from pipet.ui.app import App
+        from pipet.ui.system import DemoSystem
+        home = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, home, True)
+        engine = PetEngine(home / "state.json", home / "commands.log", home / ".pet", now=NOON)
+        app = App(SimpleNamespace(), SimpleNamespace(), DemoSystem(), engine, clock=lambda: NOON)
+        app.refresh_sensors()
+        self.assertEqual(app.addresses, [("wlan0", "192.168.1.42")])
+        engine.state.hatched = True
+        app.refresh_sensors()
+        self.assertEqual(app.addresses, [])
 
 
 class Menus(unittest.TestCase):
@@ -207,6 +238,14 @@ class Menus(unittest.TestCase):
 
 
 class PetCommand(unittest.TestCase):
+    def test_status_of_an_egg(self):
+        import io
+        from contextlib import redirect_stdout
+        out = io.StringIO()
+        with mock.patch.object(cli, "_state", return_value=PetState.newborn(RULES, NOON)), redirect_stdout(out):
+            cli.cmd_status(None)
+        self.assertIn("hatching", out.getvalue())
+
     def test_only_a_fresh_answer_counts(self):
         st = PetState.newborn(RULES, NOON)
         st.last_event = {"kind": "said", "detail": "Hello, Old!", "at": NOON - 5}

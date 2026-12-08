@@ -26,7 +26,10 @@ HOOK = Path(__file__).parent.parent / "config" / "shell" / "pet-hook.bash"
 
 
 def fresh(now=NOON) -> PetState:
-    return PetState.newborn(RULES, now)
+    """A pet that has hatched (a newborn is an egg: see the Egg tests)."""
+    st = PetState.newborn(RULES, now)
+    st.hatched = True
+    return st
 
 
 def run(state, names, at, code=0, pipe=False, redirect=False, sudo=False):
@@ -247,6 +250,59 @@ class Moods(unittest.TestCase):
                     self.assertTrue(pixels(c) != tofu, f"{key}: {c!r} would be an empty box")
 
 
+class Egg(unittest.TestCase):
+    """A new pet is an egg that shows how to connect; the first command hatches it."""
+
+    def test_an_egg_does_not_age_in_its_box(self):
+        st = PetState.newborn(RULES, NOON)
+        self.assertFalse(st.hatched)
+        before = dict(st.stats)
+        for hour in range(1, 73):                       # three days switched on, nobody around
+            model.tick(st, RULES, NOON + hour * HOUR, False)
+        model.tick(st, RULES, NOON + 30 * 24 * HOUR, False)   # the clock jumps a month (NTP)
+        self.assertEqual(st.stats, before)
+        self.assertFalse(st.fainted)
+        self.assertIsNone(st.starving_since)
+
+    def test_the_first_command_hatches_it(self):
+        st = PetState.newborn(RULES, NOON - 30 * 24 * HOUR)    # wrapped a month ago
+        st.stats["food"] = 3
+        events = run(st, ["passwd"], NOON)
+        self.assertTrue(st.hatched)
+        self.assertEqual(st.born, NOON)
+        self.assertEqual(st.stats["food"], RULES["stats"]["food"]["start"] + RULES["gains"]["new_command"]["food"])
+        self.assertIn("passwd", st.known)
+        self.assertIn("first_command", st.achievements)
+        self.assertEqual(events[-1].kind, "hatched")
+        self.assertEqual(st.last_event["kind"], "hatched")
+        m = mood.current(st, RULES, CURRICULUM, NOON + 1)
+        self.assertEqual((m.key, m.banner), ("excited", ""))
+        self.assertIn("hatched", m.speech)
+        run(st, ["ls"], NOON + 60)                       # from now on, a normal pet
+        self.assertEqual(st.last_event["kind"], "new_command")
+
+    def test_a_typo_hatches_it_too(self):
+        st = PetState.newborn(RULES, NOON)
+        run(st, ["sl"], NOON, code=127)
+        self.assertTrue(st.hatched)
+        self.assertEqual(st.last_event["kind"], "hatched")
+
+    def test_pets_saved_before_eggs_existed_have_hatched(self):
+        old = fresh().to_dict()
+        del old["hatched"]
+        self.assertTrue(PetState.from_dict(old, RULES).hatched)
+
+    def test_the_egg_says_how_to_connect(self):
+        st = PetState.newborn(RULES, NOON)
+        st.last_event = {"kind": "said", "detail": "hi", "at": NOON}   # the egg still wins
+        m = mood.current(st, RULES, CURRICULUM, NOON)
+        self.assertEqual((m.key, m.face, m.banner), ("egg", faces.FACES["egg"], "No network yet"))
+        self.assertIn("cable", m.speech)
+        m = mood.current(st, RULES, CURRICULUM, NOON, addresses=[("eth0", "192.168.1.42")])
+        self.assertRegex(m.banner, r"^ssh \S+@192\.168\.1\.42$")
+        self.assertIn("hatch", m.speech)
+
+
 class Hook(unittest.TestCase):
     """Runs the real hook in a real interactive bash, in a throw-away home folder."""
 
@@ -400,8 +456,10 @@ class Engine(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.home, True)
 
     def engine(self):
-        return PetEngine(self.home / "state.json", self.home / "commands.log", self.home / ".pet",
-                         rng=random.Random(7), now=NOON)
+        e = PetEngine(self.home / "state.json", self.home / "commands.log", self.home / ".pet",
+                      rng=random.Random(7), now=NOON)
+        e.state.hatched = True
+        return e
 
     def test_remembers_everything_across_restarts(self):
         e = self.engine()

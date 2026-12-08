@@ -24,7 +24,8 @@ how the Raspberry Pi is doing: temperature, CPU, processes, battery.
 0. [Your journey](docs/your-journey.md): how to learn this, and what you can build
 1. [00 Hardware](docs/00-hardware.md): what's in the box
 2. [01 Assembly](docs/01-assembly.md): put it together
-3. [02 First boot](docs/02-first-boot.md): log in, open a terminal, type `pet`
+3. [Hatch day](docs/hatch-day.md): plug in the cable, connect from a laptop, hatch the egg
+   ([02 First boot](docs/02-first-boot.md) for every time after)
 4. [Mission 1](missions/01-say-hi.md): say hi and give your pet a name
 
 Then keep reading the docs and doing missions in any order you like.

@@ -83,7 +83,8 @@ cd ~/pi-pet
 ./scripts/reset-pet.sh --restore FILE   # bring one back
 ```
 
-The old pet is never deleted: it's moved into `~/.local/state/pet/backups/`.
+The old pet is never deleted: it's moved into `~/.local/state/pet/backups/`. The new
+one starts as an egg: type any command to hatch it.
 
 (Why not just delete `state.json`? The screen keeps the pet in memory and saves it
 again a minute later. The script stops the screen first, then swaps the brain.)
@@ -92,7 +93,7 @@ again a minute later. The script stops the screen first, then swaps the brain.)
 
 If the screen program can't read the pet's brain (a typo after editing `state.json`
 by hand, or the power went at a bad moment), it never throws it away. It renames it
-and starts a new pet:
+and starts a new pet (an egg: any command hatches it):
 
 ```bash
 ls ~/.local/state/pet/                  # state.broken-1733412000.json = the old brain
