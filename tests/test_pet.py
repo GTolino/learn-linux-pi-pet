@@ -300,8 +300,46 @@ class Egg(unittest.TestCase):
         self.assertIn("cable", m.speech)
         m = mood.current(st, RULES, CURRICULUM, NOON, addresses=[("eth0", "192.168.1.42")])
         self.assertEqual(m.face, faces.FACES["egg_hatching"])          # cracking: about to hatch
-        self.assertRegex(m.banner, r"^ssh \S+@192\.168\.1\.42$")
+        self.assertRegex(m.banner, r"^ssh \S+@192\.168\.1\.42$")    # the cable's address
+        self.assertIn("raspi-config", m.speech)                         # next: Wi-Fi
+        m = mood.current(st, RULES, CURRICULUM, NOON,
+                         addresses=[("eth0", "192.168.1.42"), ("wlan0", "192.168.1.77")])
+        self.assertRegex(m.banner, r"^ssh \S+@192\.168\.1\.77$")    # now the Wi-Fi one
         self.assertIn("hatch", m.speech)
+
+    def test_without_wifi_commands_do_not_hatch_it(self):
+        """Hatching is the reward for setting up Wi-Fi, so she's never left cable-only."""
+        st = PetState.newborn(RULES, NOON)
+        self.assertEqual(model.apply_command(st, CommandEvent(NOON, 0, ["passwd"]), RULES, can_hatch=False), [])
+        self.assertFalse(st.hatched)
+        self.assertEqual(st.known, {})
+        model.apply_command(st, CommandEvent(NOON + 60, 0, ["hostname"]), RULES, can_hatch=True)
+        self.assertTrue(st.hatched)
+        self.assertEqual(list(st.known), ["hostname"])
+
+
+class EggOnTheScreen(unittest.TestCase):
+    def test_the_engine_asks_about_wifi_only_while_it_is_an_egg(self):
+        home = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, home, True)
+        log = home / "commands.log"
+        e = PetEngine(home / "state.json", log, home / ".pet", now=NOON)
+        asked = []
+        def no_wifi():
+            asked.append(1)
+            return False
+        log.write_text(f"{NOON}\t0\t\tpasswd\n")
+        e.poll(on_wifi=no_wifi)
+        self.assertFalse(e.state.hatched)
+        with log.open("a") as f:
+            f.write(f"{NOON + 60}\t0\t\thostname\n")
+        e.poll(on_wifi=lambda: True)
+        self.assertTrue(e.state.hatched)
+        with log.open("a") as f:
+            f.write(f"{NOON + 120}\t0\t\tls\n")
+        e.poll(on_wifi=no_wifi)
+        self.assertEqual(len(asked), 1)                  # not asked once it hatched
+        self.assertIn("ls", e.state.known)
 
 
 class Hook(unittest.TestCase):

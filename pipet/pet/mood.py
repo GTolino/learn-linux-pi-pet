@@ -74,14 +74,24 @@ def pi_problems(vitals, rules: dict) -> List[tuple]:
 
 # --- the moods, in order -------------------------------------------------------------
 
+def wifi_address(addresses: Sequence[Tuple[str, str]]) -> Optional[str]:
+    """The Pi's Wi-Fi address (wlan0...), or None if it isn't on Wi-Fi."""
+    return next((ip for iface, ip in addresses if iface.startswith("wl")), None)
+
+
 def egg(s: Situation) -> Optional[Mood]:
-    """Not hatched yet: say how to get in. The first command typed hatches it."""
+    """Not hatched yet: say how to get in, step by step. It hatches on the first
+    command typed once the Pi is on Wi-Fi (model.apply_command)."""
     if s.state.hatched:
         return None
     if not s.addresses:
         return _mood("egg", "Almost hatching! Plug my cable into your router.", "No network yet")
-    return _mood("egg_hatching", "Connect from a laptop, then type anything to hatch me!",
-                 f"ssh {config.PET_USER}@{s.addresses[0][1]}")
+    wifi = wifi_address(s.addresses)
+    if wifi is None:
+        return _mood("egg_hatching", "Connect from a laptop, then give me Wi-Fi: sudo raspi-config",
+                     f"ssh {config.PET_USER}@{s.addresses[0][1]}")
+    return _mood("egg_hatching", "Wi-Fi works! Now type anything to hatch me!",
+                 f"ssh {config.PET_USER}@{wifi}")
 
 
 def fainted(s: Situation) -> Optional[Mood]:

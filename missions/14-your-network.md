@@ -108,3 +108,6 @@ Try `curl wttr.in`: the weather, for the terminal!
 
 **You learned:** IP addresses, interfaces, routes, the router, DNS, ports, `ping`,
 `ip`, `ss`, `curl`.
+
+Next, when you feel ready: [Mission 15](15-a-fixed-address.md), why the Pi's address
+can change, and how to make it stay the same.

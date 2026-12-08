@@ -236,9 +236,29 @@ class EggScreen(unittest.TestCase):
         app = App(SimpleNamespace(), SimpleNamespace(), DemoSystem(), engine, clock=lambda: NOON)
         app.refresh_sensors()
         self.assertEqual(app.addresses, [("wlan0", "192.168.1.42")])
+        self.assertTrue(app._on_wifi())
+        app.sys.ips = [("eth0", "192.168.1.50")]                    # cable only
+        self.assertFalse(app._on_wifi())
         engine.state.hatched = True
         app.refresh_sensors()
         self.assertEqual(app.addresses, [])
+
+
+class RouterScreen(unittest.TestCase):
+    def test_reads_the_router_from_the_default_route(self):
+        from pipet.ui.system import parse_default_route
+        self.assertEqual(parse_default_route(
+            "default via 192.168.1.1 dev wlan0 proto dhcp src 192.168.1.42 metric 600\n"), "192.168.1.1")
+        self.assertIsNone(parse_default_route(""))
+
+    def test_reads_the_mac_address(self):
+        from pipet.ui.system import mac_address
+        net = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, net, True)
+        (net / "wlan0").mkdir()
+        (net / "wlan0" / "address").write_text("b8:27:eb:aa:bb:cc\n")
+        self.assertEqual(mac_address("wlan0", str(net)), "b8:27:eb:aa:bb:cc")
+        self.assertIsNone(mac_address("eth9", str(net)))
 
 
 class Menus(unittest.TestCase):
@@ -254,10 +274,13 @@ class PetCommand(unittest.TestCase):
     def test_status_of_an_egg(self):
         import io
         from contextlib import redirect_stdout
-        out = io.StringIO()
-        with mock.patch.object(cli, "_state", return_value=PetState.newborn(RULES, NOON)), redirect_stdout(out):
-            cli.cmd_status(None)
-        self.assertIn("hatching", out.getvalue())
+        for addresses, expected in (([("eth0", "10.0.0.5")], "raspi-config"),
+                                    ([("wlan0", "10.0.0.6")], "hatching")):
+            out = io.StringIO()
+            with mock.patch.object(cli, "_state", return_value=PetState.newborn(RULES, NOON)), \
+                    mock.patch("pipet.ui.system.ip_addresses", return_value=addresses), redirect_stdout(out):
+                cli.cmd_status(None)
+            self.assertIn(expected, out.getvalue())
 
     def test_only_a_fresh_answer_counts(self):
         st = PetState.newborn(RULES, NOON)

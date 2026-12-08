@@ -109,7 +109,7 @@ hardware sits behind small adapters that each have a fake twin for laptops and t
    │     ├── ui/menu.py     one-button menu                  ── pure
    │     ├── ui/display.py  EpdDisplay   | PreviewDisplay (PNG files)
    │     ├── ui/player.py   MpdPlayer    | DemoPlayer
-   │     ├── ui/system.py   RealSystem   | DemoSystem       (battery, health, IP address, power)
+   │     ├── ui/system.py   RealSystem   | DemoSystem       (battery, health, IP, router, MAC, power)
    │     └── pet/engine.py  ◄── the one seam between the device and the pet
    │
    ├── pet/  ── the pet, no hardware, no UI:
@@ -202,7 +202,8 @@ The order she'll probably want, each step reversible:
 2. **Add to it**: a new stat is a `[stats.NAME]` section plus lines in `[gains]`
    (`rules.toml`; the home screen and `pet` draw every stat); a badge is one line in
    `achievements.py`; a mood is a face plus a function in `mood.MOODS` (the first one is `egg`: a pet that hasn't
-   hatched yet, which reads the Pi's address to show the `ssh` line); a menu entry is
+   hatched yet, which reads the Pi's address to show the `ssh` line; it hatches on the
+   first command once the Pi is on Wi-Fi, `engine.poll(on_wifi=...)`); a menu entry is
    one `Item(...)` in `ui/menu_tree.py`; a new screen is a function in `render.py`
    returning a 250×122 image. The tests (`python3 -m unittest discover -s tests -t .`)
    walk every menu item and check nothing is cut off.

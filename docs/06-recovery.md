@@ -22,6 +22,7 @@ can mean the program stopped.
    `tail -3 ~/.local/state/pet/commands.log`
 4. Did you start the command with a space? Those are private on purpose.
 5. Is the screen running? (above)
+6. Is it still an egg? It only hatches once the Pi is on Wi-Fi ([Hatch day](hatch-day.md)).
 
 ## No sound
 
@@ -59,6 +60,13 @@ echo "get battery" | nc -q 1 127.0.0.1 8423
 sudo nano /etc/default/pi-pet        # change PET_ROTATE_180=0 to 1
 sudo systemctl restart pet-screen
 ```
+
+## SSH stopped working
+
+`ssh` hangs and then says *Connection timed out*, but the Pi is on (the pet's screen
+changes). Most likely the router gave the Pi a **new address**. Hold the button →
+**System › IP address** and use the new `ssh` line. To make the address stay the
+same for good: [Mission 15](../missions/15-a-fixed-address.md).
 
 ## Get the newest version
 

@@ -6,7 +6,7 @@
     Previous track
     Playback ›         Shuffle, Repeat, Volume ›, Sleep timer ›
     Pet ›              Stats, Learned commands ›, What to try next, Achievements ›
-    System ›           Pi health, Battery, IP address, Rescan music, Reboot ›
+    System ›           Pi health, Battery, IP address, Router & MAC, Rescan music, Reboot ›
     Shut down ›
 
 Each list is one method below, each screen of text is a show_... method. Add an
@@ -158,6 +158,7 @@ class MenuTree:
             Item("Pi health", action=self.show_health),
             Item("Battery", action=self.show_battery),
             Item("IP address", action=self.show_address),
+            Item("Router & MAC", action=self.show_router),
             Item("Rescan music folder", action=self.rescan),
             Item("Reboot", children=confirm("Yes, reboot", self.reboot)),
         ]
@@ -200,6 +201,19 @@ class MenuTree:
         lines += [f"{names.get(iface, iface)}: {ip}" for iface, ip in addrs[:2]]
         lines.append(f"or: ssh {config.PET_USER}@{addrs[0][1]}" if addrs else "Not on a network right now")
         self.app.show_message("IP address", lines)
+        return NONE
+
+    def show_router(self) -> Optional[str]:
+        """Where the router is (open it in a browser) and the Pi's Wi-Fi MAC address
+        (how the router recognises the Pi). It only reads them. See Mission 15."""
+        try:
+            router, mac = self.app.sys.router(), self.app.sys.mac("wlan0")
+        except Exception:
+            router, mac = None, None
+        lines = [f"*Router: {router}", "Open it in a browser"] if router else ["*No router found", "Not on a network"]
+        if mac:
+            lines += ["Pi's Wi-Fi MAC:", mac]
+        self.app.show_message("Router & MAC", lines)
         return NONE
 
     def rescan(self) -> Optional[str]:

@@ -14,7 +14,7 @@ STATE="$STATE_DIR/state.json"
 
 # An egg can't get hungry: it has to hatch first.
 if python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1])).get("hatched") is False else 1)' "$STATE"; then
-  die "It's still an egg, and eggs can't get hungry. Hatch it first: type any command."
+  die "It's still an egg, and eggs can't get hungry. Hatch it first: a command once the Pi is on Wi-Fi."
 fi
 
 # Twice in a row would back up the starving pet, not the one you want back.

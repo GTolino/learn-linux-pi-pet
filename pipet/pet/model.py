@@ -117,11 +117,16 @@ def award(state: PetState, rules: dict, key: str, now: float, events: List[Event
 
 # --- you ran a command ------------------------------------------------------------------
 
-def apply_command(state: PetState, ev: CommandEvent, rules: dict) -> List[Event]:
+def apply_command(state: PetState, ev: CommandEvent, rules: dict,
+                  can_hatch: bool = True) -> List[Event]:
     """You ran a command: the pet eats, learns, maybe earns a badge or a level.
-    The very first command hatches the egg."""
+
+    An egg hatches on its first command, but only when can_hatch (the Pi is on
+    Wi-Fi). Until then commands don't count: hatching is the reward for setting
+    up Wi-Fi, so she can't end up with a pet she can only reach by cable.
+    """
     if not state.hatched:
-        return _hatch(state, ev, rules)
+        return _hatch(state, ev, rules) if can_hatch else []
     events: List[Event] = []
     now, level_before = ev.ts, level(state, rules)
     _note_command_time(state, now)

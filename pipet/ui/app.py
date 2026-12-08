@@ -24,6 +24,7 @@ import traceback
 from typing import Callable, List, Optional
 
 from pipet import config, events
+from pipet.pet import mood
 from pipet.ui import render
 from pipet.ui.menu import Menu
 from pipet.ui.menu_tree import MenuTree
@@ -259,9 +260,17 @@ class App:
             return True, True                    # buttons must feel instant
         return False, True                       # MPD: new song, paused, volume...
 
+    def _on_wifi(self) -> bool:
+        """Is the Pi on Wi-Fi right now? (Asked only while it's an egg.)"""
+        try:
+            self.addresses = self.sys.addresses()
+        except Exception:
+            self.addresses = []
+        return mood.wifi_address(self.addresses) is not None
+
     def _feed_new_commands(self) -> bool:
         """She ran commands? Feed them to the pet, and let her see it react."""
-        if not self.engine.poll():
+        if not self.engine.poll(on_wifi=self._on_wifi):
             return False
         self.engine.save()
         if not self.menu.open and not self.message:

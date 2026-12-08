@@ -110,6 +110,7 @@ def render_all(out: Path) -> int:
     menu("17-now-playing", "Now playing")
     menu("18-library", "Library")
     menu("19-ip-address", "System", "IP address")
+    menu("24-router", "System", "Router & MAC")
     app.sys.batt = Battery(23, True)
     app.refresh_sensors()
     app.menu.close()
@@ -126,7 +127,10 @@ def render_all(out: Path) -> int:
     app.sys.ips = [("eth0", "192.168.1.42")]
     app.refresh_sensors()
     shot("22-egg-ssh")
-    model.apply_command(st, CommandEvent(clock["now"], 0, ["passwd"]), engine.rules)
+    app.sys.ips = [("eth0", "192.168.1.42"), ("wlan0", "192.168.1.77")]
+    app.refresh_sensors()
+    shot("22b-egg-wifi")
+    model.apply_command(st, CommandEvent(clock["now"], 0, ["hostname"]), engine.rules)
     app.refresh_sensors()
     shot("23-hatched")
     return app.display.count

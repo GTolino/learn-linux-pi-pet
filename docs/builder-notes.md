@@ -8,7 +8,7 @@ wrapping it up.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install pillow python-mpd2
-.venv/bin/python -m unittest discover -s tests -t .    # 89 tests
+.venv/bin/python -m unittest discover -s tests -t .    # 94 tests
 .venv/bin/python -m tests.test_usability               # prints every screen → button → result
 .venv/bin/python -m pipet preview preview/              # every screen as PNG
 ```
@@ -152,8 +152,9 @@ login for the private repo (`gh auth login`, Mission 12). Until then, update it 
 
 Nobody knows her Wi-Fi, so on [hatch day](hatch-day.md) she connects with the Ethernet
 cable first: a new pet is an **egg** that shows "plug my cable into your router", then the
-`ssh` line to type. Her first command hatches it, then she adds her Wi-Fi with
-`sudo raspi-config`.
+`ssh` line to type. She adds her Wi-Fi with `sudo raspi-config`, and her first command
+on Wi-Fi hatches it (not before: a pet she could only reach by cable would lock her out
+once the cable is gone).
 
 1. **Set the temporary password** for the card: `passwd`.
 2. **VERIFY once** where Raspberry Pi Imager stored your Wi-Fi password:
@@ -166,8 +167,9 @@ cable first: a new pet is an **egg** that shows "plug my cable into your router"
      before that hatches the egg.
    - Plug the cable into your router and switch the Pi on. The egg says *No network yet*,
      then shows the `ssh` line.
-   - SSH in with that line and type `ls`: it hatches.
-   - `sudo raspi-config` → *System Options* → *Wireless LAN* → your Wi-Fi.
+   - SSH in with that line and type `ls`: still an egg (it only hatches on Wi-Fi).
+   - `sudo raspi-config` → *System Options* → *Wireless LAN* → your Wi-Fi. Within a
+     minute the egg says *Wi-Fi works!*; the next command hatches it.
    - Unplug the cable. **System › IP address** shows the Wi-Fi line, and SSH works over Wi-Fi.
 4. **Gift-wrap for real**, over Wi-Fi with the cable unplugged:
    ```bash

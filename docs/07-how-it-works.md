@@ -76,7 +76,7 @@ writes it (so two programs never fight over it). When you run `pet name`, the
 | `pipet/ui/menu_tree.py` | What's in the menu, and what each item does |
 | `pipet/ui/player.py` | Talks to MPD |
 | `pipet/pisugar.py` | Battery |
-| `pipet/ui/system.py` | Pi health, IP address, reboot and power off, for the screen |
+| `pipet/ui/system.py` | Pi health, IP address, router and MAC address (only reads them), reboot and power off, for the screen |
 | `pipet/cli.py` | The `pet` command |
 | `config/shell/pet-hook.bash` | The shell hook |
 | `scripts/` | The setup scripts that made this SD card, plus `update.sh` (get the newest version) and `reset-pet.sh` (start over) |

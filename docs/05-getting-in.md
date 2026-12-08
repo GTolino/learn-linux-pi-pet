@@ -18,6 +18,10 @@ ssh yourname@pi-pet.local
 don't work on your network, use the IP address instead: on the e-ink screen, hold
 the button → **System › IP address**. It shows the exact `ssh` line to type.
 
+The address can change now and then (the router decides). If SSH suddenly can't find
+the Pi, check the screen for the new one. To make it stay the same:
+[Mission 15](../missions/15-a-fixed-address.md).
+
 ![](img/19-ip-address.png)
 
 Tired of typing your password? Make a key on your laptop and copy it over (once):

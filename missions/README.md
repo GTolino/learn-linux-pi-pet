@@ -22,3 +22,4 @@ error message online, or read [06 Recovery](../docs/06-recovery.md).
 | 12 | [Git](12-git.md) | Saving your work with git, your own repo on GitHub |
 | 13 | [Teamwork on GitHub](13-teamwork.md) | Branches, pull requests, issues, reviews and comments |
 | 14 | [Your network](14-your-network.md) | IP addresses, `ping`, `ip`, `ss`, ports, DNS |
+| 15 | [A fixed address](15-a-fixed-address.md) (advanced) | DHCP, MAC addresses, your router, why SSH "randomly" breaks |

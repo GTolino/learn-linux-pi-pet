@@ -54,7 +54,7 @@ ls
 ```
 
 Each one is a command the pet has never tasted, so it gets excited and its
-FOOD bar goes up. (Still an egg? Your first command hatches it.) Give it a name:
+FOOD bar goes up. (Still an egg? It hatches once the Pi is on Wi-Fi: see [Hatch day](hatch-day.md).) Give it a name:
 
 ```bash
 pet name Mochi

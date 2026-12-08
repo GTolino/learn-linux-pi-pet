@@ -41,6 +41,7 @@ No rush, and no tests. These are only suggestions:
 | First week | Missions [02](../missions/02-feed-it.md) to [04](../missions/04-pipes.md): moving around, the pet's brain, pipes. Read [03 Meet your pet](03-meet-your-pet.md) and [04 Music](04-music.md) |
 | Second week | Missions [05](../missions/05-install-programs.md) to [08](../missions/08-pi-doctor.md): installing things, your first script, music from the terminal, the Pi's health |
 | After that | Missions [09](../missions/09-services.md) to [14](../missions/14-your-network.md): services, changing the pet's rules and face, git, teamwork on GitHub, networks |
+| When you're ready | [Mission 15](../missions/15-a-fixed-address.md): your router, and an address that never changes |
 | Then | Pick a project below. That's where it gets really fun |
 
 If something stops working: [06 Recovery](06-recovery.md). Curious how it all works

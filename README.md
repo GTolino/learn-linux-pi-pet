@@ -54,6 +54,7 @@ Then keep reading the docs and doing missions in any order you like.
 | [12 Git](missions/12-git.md) | Saving your work with git, your own repo on GitHub |
 | [13 Teamwork on GitHub](missions/13-teamwork.md) | Branches, pull requests, issues, reviews and comments |
 | [14 Your network](missions/14-your-network.md) | IP addresses, `ping`, `ip`, `ss` |
+| [15 A fixed address](missions/15-a-fixed-address.md) | DHCP, MAC addresses, your router (advanced) |
 
 ## Privacy: what the pet sees
 

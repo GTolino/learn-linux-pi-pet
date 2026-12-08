@@ -55,8 +55,13 @@ def cmd_status(_args) -> None:
     if st is None:
         print("No pet yet! Is the screen running?  systemctl status pet-screen")
         return
-    if not st.hatched:                  # this very command hatches it, right after it finishes
-        print(f"\n   {FACES['egg']}    An egg! You just typed a command: look at the screen, it's hatching.\n")
+    if not st.hatched:                  # this very command hatches it if the Pi is on Wi-Fi
+        from pipet.ui.system import ip_addresses
+        if mood.wifi_address(ip_addresses()):
+            print(f"\n   {FACES['egg_hatching']}    An egg! You just typed a command: look at the screen, it's hatching.\n")
+        else:
+            print(f"\n   {FACES['egg']}    An egg! It hatches once the Pi is on Wi-Fi:")
+            print("              sudo raspi-config  ->  System Options  ->  Wireless LAN\n")
         return
     vitals = VitalsReader().read(pisugar.battery())
     m = mood.current(st, rules, curriculum, time.time(), vitals)

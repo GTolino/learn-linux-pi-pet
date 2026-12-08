@@ -111,11 +111,15 @@ class PetEngine:
                 pass
 
     # --- things that happen ---------------------------------------------------------
-    def poll(self) -> int:
-        """Read new commands from the log and feed them to the pet. Returns how many."""
+    def poll(self, on_wifi: Callable[[], bool] = lambda: True) -> int:
+        """Read new commands from the log and feed them to the pet. Returns how many.
+
+        on_wifi is asked only while it's an egg: an egg hatches only on Wi-Fi.
+        """
         commands = self.log.read_new()
+        can_hatch = self.state.hatched or (bool(commands) and on_wifi())
         for ev in commands:
-            model.apply_command(self.state, ev, self.rules)
+            model.apply_command(self.state, ev, self.rules, can_hatch)
         return len(commands)
 
     def tick(self, now: float, music_playing: bool, new_programs: int = 0) -> List:

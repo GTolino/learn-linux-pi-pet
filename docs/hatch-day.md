@@ -2,6 +2,7 @@
 
 There's an egg on the screen. Something is inside, and it's waiting for you.
 This page gets you from the box to a hatched pet in about 15 minutes.
+It hatches once it's on your Wi-Fi.
 
 **You need:** the Pi, the **Ethernet cable** from the box, your home **router**
 (the box your Wi-Fi comes from), a **laptop** at home, and the **card** with your
@@ -46,28 +47,20 @@ password**, not even dots. That's normal: type it and press Enter.
 
 You're in! Everything you type now runs on the Pi.
 
-## 4. Hatch it
+## 4. Change your password
 
-First, change your password to one only you know:
+First, a password only you know:
 
 ```bash
 passwd
 ```
 
-It asks for the old one (from the card), then the new one twice. Now look at
-the screen: **your first command hatched the egg!**
-
-![](img/23-hatched.png)
-
-Give it a name (up to 12 letters):
-
-```bash
-pet name Mochi
-```
+It asks for the old one (from the card), then the new one twice.
 
 ## 5. Give it your Wi-Fi
 
-So it doesn't need the cable any more:
+The egg won't hatch on the cable: it wants Wi-Fi, so you can always reach it
+without the cable.
 
 ```bash
 sudo raspi-config
@@ -80,15 +73,29 @@ matter) and its **password**. Finish with the arrow keys → **Finish**.
 The Pi 3 only sees **2.4 GHz** Wi-Fi. If your router shows two networks, like
 `Home` and `Home-5G`, pick the one without *5G*.
 
-Check it worked:
+Within a minute the egg notices:
+
+![](img/22b-egg-wifi.png)
+
+## 6. Hatch it
+
+Type any command. This one shows the Pi's addresses: one for the cable, one for Wi-Fi.
 
 ```bash
 hostname -I
 ```
 
-Two addresses: one for the cable, one for Wi-Fi.
+Look at the screen: **it hatched!**
 
-## 6. Unplug the cable
+![](img/23-hatched.png)
+
+Give it a name (up to 12 letters):
+
+```bash
+pet name Mochi
+```
+
+## 7. Unplug the cable
 
 Type `exit` to leave the Pi, unplug the cable, and wait half a minute. Hold the
 PiSugar button to open the menu → **System** → **IP address**. It shows the
@@ -97,12 +104,17 @@ PiSugar button to open the menu → **System** → **IP address**. It shows the
 You did it. Next: [Mission 01](../missions/01-say-hi.md), and read
 [03 Meet your pet](03-meet-your-pet.md) to learn what it likes to eat.
 
+**One day SSH may stop working "for no reason":** your router can give the Pi a
+new address. Check **System › IP address** on the screen for the new one. To stop it
+happening, see [Mission 15](../missions/15-a-fixed-address.md) when you feel ready.
+
 ## If something doesn't work
 
 | What happens | Try this |
 |---|---|
+| The egg says *give me Wi-Fi* after `raspi-config` | The Wi-Fi name or password was wrong, or it's a 5 GHz network. Run `sudo raspi-config` again |
 | Still **No network yet** after two minutes | Check both ends of the cable, try another socket on the router. Then hold the button → **System** → **Reboot** |
 | `ssh` says *timed out* or *could not resolve* | Is the laptop on your home Wi-Fi? Copy the line from the egg again, every dot and number |
 | `ssh` says *Permission denied* | The password is wrong. Capitals matter, and nothing shows while you type |
-| No free socket on the router, or no laptop | Use a TV or monitor instead: [02 First boot, option A](02-first-boot.md). Add your Wi-Fi with the network icon at the top right of the desktop. The first command you type in a terminal hatches the egg |
+| No free socket on the router, or no laptop | Use a TV or monitor instead: [02 First boot, option A](02-first-boot.md). Add your Wi-Fi with the network icon at the top right of the desktop. Then the first command you type in a terminal hatches the egg |
 | You forgot the new password | Ask the person who gave you the Pi: it can be fixed from another computer |
