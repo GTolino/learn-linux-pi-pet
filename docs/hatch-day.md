@@ -104,9 +104,12 @@ PiSugar button to open the menu → **System** → **IP address**. It shows the
 You did it. Next: [Mission 01](../missions/01-say-hi.md), and read
 [03 Meet your pet](03-meet-your-pet.md) to learn what it likes to eat.
 
-**One day SSH may stop working "for no reason":** your router can give the Pi a
-new address. Check **System › IP address** on the screen for the new one. To stop it
-happening, see [Mission 15](../missions/15-a-fixed-address.md) when you feel ready.
+> **Good to know:** one day `ssh` may stop working "for no reason", with an error like
+> `ssh: connect to host 192.168.1.42 port 22: Connection timed out` (or *No route to
+> host*). The Pi is fine: your router gave it a **new address**. Hold the button →
+> **System** → **Network** shows the Pi's Wi-Fi address now: use that one. To make the
+> address stay the same for good, do [Mission 15](../missions/15-a-fixed-address.md)
+> when you feel ready.
 
 ## If something doesn't work
 
@@ -115,6 +118,7 @@ happening, see [Mission 15](../missions/15-a-fixed-address.md) when you feel rea
 | The egg says *give me Wi-Fi* after `raspi-config` | The Wi-Fi name or password was wrong, or it's a 5 GHz network. Run `sudo raspi-config` again |
 | Still **No network yet** after two minutes | Check both ends of the cable, try another socket on the router. Then hold the button → **System** → **Reboot** |
 | `ssh` says *timed out* or *could not resolve* | Is the laptop on your home Wi-Fi? Copy the line from the egg again, every dot and number |
+| Later on: `ssh` says *port 22: Connection timed out* or *No route to host* | The Pi got a new address. **System › Network** shows it. [Mission 15](../missions/15-a-fixed-address.md) makes it stay the same |
 | `ssh` says *Permission denied* | The password is wrong. Capitals matter, and nothing shows while you type |
 | No free socket on the router, or no laptop | Use a TV or monitor instead: [02 First boot, option A](02-first-boot.md). Add your Wi-Fi with the network icon at the top right of the desktop. Then the first command you type in a terminal hatches the egg |
 | You forgot the new password | Ask the person who gave you the Pi: it can be fixed from another computer |

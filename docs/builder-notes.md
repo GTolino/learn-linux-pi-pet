@@ -8,7 +8,7 @@ wrapping it up.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install pillow python-mpd2
-.venv/bin/python -m unittest discover -s tests -t .    # 94 tests
+.venv/bin/python -m unittest discover -s tests -t .    # 96 tests
 .venv/bin/python -m tests.test_usability               # prints every screen → button → result
 .venv/bin/python -m pipet preview preview/              # every screen as PNG
 ```

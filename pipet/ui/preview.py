@@ -110,7 +110,7 @@ def render_all(out: Path) -> int:
     menu("17-now-playing", "Now playing")
     menu("18-library", "Library")
     menu("19-ip-address", "System", "IP address")
-    menu("24-router", "System", "Router & MAC")
+    menu("24-network", "System", "Network")
     app.sys.batt = Battery(23, True)
     app.refresh_sensors()
     app.menu.close()

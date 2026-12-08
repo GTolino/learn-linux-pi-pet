@@ -39,8 +39,8 @@ protects you. Don't make it go away until you're sure the address is your Pi's.
 
 ## Three quick ways to find it again
 
-1. **Look at the pet.** Hold the button → **System › IP address** shows the address
-   and the exact `ssh` line.
+1. **Look at the pet.** Hold the button → **System › Network** shows the Pi's Wi-Fi
+   address (and **System › IP address** the exact `ssh` line).
 2. **Use its name instead of the number.** The menu shows the Pi's name, like
    `ssh yourname@pi-pet.local`. The `.local` name finds the Pi whatever its address.
    It works on most home networks, but not all.
@@ -56,9 +56,9 @@ ip route
 ```
 
 The line `default via 192.168.1.1` (Mission 14) is the router. The pet shows it too:
-**System › Router & MAC**.
+**System › Network**, with the Pi's Wi-Fi address and MAC address.
 
-![](../docs/img/24-router.png)
+![](../docs/img/24-network.png)
 
 On your laptop, open a web browser and type that address, like `http://192.168.1.1`.
 The router's own web page opens and asks for a password. It's often on a sticker
@@ -79,7 +79,7 @@ ip link show wlan0
 ```
 
 After `link/ether` you see something like `b8:27:eb:12:34:56`. (The pet shows it under
-**System › Router & MAC**.) Routers recognise devices by this, which is exactly what
+**System › Network**.) Routers recognise devices by this, which is exactly what
 you need for the fix.
 
 ## The fix: reserve an address

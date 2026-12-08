@@ -6,7 +6,7 @@
     Previous track
     Playback ›         Shuffle, Repeat, Volume ›, Sleep timer ›
     Pet ›              Stats, Learned commands ›, What to try next, Achievements ›
-    System ›           Pi health, Battery, IP address, Router & MAC, Rescan music, Reboot ›
+    System ›           Pi health, Battery, IP address, Network, Rescan music, Reboot ›
     Shut down ›
 
 Each list is one method below, each screen of text is a show_... method. Add an
@@ -16,7 +16,7 @@ item: put an Item in the right list. Its action returns what the menu does next
 from typing import Callable, List, Optional
 
 from pipet import config
-from pipet.pet import achievements, model
+from pipet.pet import achievements, model, mood
 from pipet.ui import render
 from pipet.ui.menu import BACK, CLOSE, NONE, STAY, Item, confirm
 
@@ -158,7 +158,7 @@ class MenuTree:
             Item("Pi health", action=self.show_health),
             Item("Battery", action=self.show_battery),
             Item("IP address", action=self.show_address),
-            Item("Router & MAC", action=self.show_router),
+            Item("Network", action=self.show_network),
             Item("Rescan music folder", action=self.rescan),
             Item("Reboot", children=confirm("Yes, reboot", self.reboot)),
         ]
@@ -203,17 +203,20 @@ class MenuTree:
         self.app.show_message("IP address", lines)
         return NONE
 
-    def show_router(self) -> Optional[str]:
-        """Where the router is (open it in a browser) and the Pi's Wi-Fi MAC address
-        (how the router recognises the Pi). It only reads them. See Mission 15."""
+    def show_network(self) -> Optional[str]:
+        """The three numbers for the router lesson (Mission 15): the Pi's Wi-Fi address,
+        the router's address, the Pi's Wi-Fi MAC address. It only reads them."""
         try:
+            wifi = mood.wifi_address(self.app.sys.addresses())
             router, mac = self.app.sys.router(), self.app.sys.mac("wlan0")
         except Exception:
-            router, mac = None, None
-        lines = [f"*Router: {router}", "Open it in a browser"] if router else ["*No router found", "Not on a network"]
-        if mac:
-            lines += ["Pi's Wi-Fi MAC:", mac]
-        self.app.show_message("Router & MAC", lines)
+            wifi = router = mac = None
+        self.app.show_message("Network", [
+            f"*Wi-Fi: {wifi}" if wifi else "*Wi-Fi: not connected",
+            f"Router: {router}" if router else "Router: none found",
+            f"MAC: {mac}" if mac else "MAC: no Wi-Fi chip?",
+            "More: Mission 15",
+        ])
         return NONE
 
     def rescan(self) -> Optional[str]:

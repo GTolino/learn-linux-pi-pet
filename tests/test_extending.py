@@ -244,6 +244,26 @@ class EggScreen(unittest.TestCase):
         self.assertEqual(app.addresses, [])
 
 
+class NetworkScreen(unittest.TestCase):
+    def show(self, ips):
+        from types import SimpleNamespace
+        from pipet.ui.menu_tree import MenuTree
+        from pipet.ui.system import DemoSystem
+        shown = []
+        system = DemoSystem()
+        system.ips = ips
+        app = SimpleNamespace(sys=system, show_message=lambda title, lines: shown.append(lines))
+        MenuTree(app).show_network()
+        return shown[0]
+
+    def test_shows_wifi_router_and_mac(self):
+        lines = self.show([("eth0", "192.168.1.50"), ("wlan0", "192.168.1.42")])
+        self.assertEqual(lines[:3], ["*Wi-Fi: 192.168.1.42", "Router: 192.168.1.1", "MAC: b8:27:eb:12:34:56"])
+
+    def test_says_so_when_not_on_wifi(self):
+        self.assertEqual(self.show([("eth0", "192.168.1.50")])[0], "*Wi-Fi: not connected")
+
+
 class RouterScreen(unittest.TestCase):
     def test_reads_the_router_from_the_default_route(self):
         from pipet.ui.system import parse_default_route

@@ -65,7 +65,8 @@ sudo systemctl restart pet-screen
 
 `ssh` hangs and then says *Connection timed out*, but the Pi is on (the pet's screen
 changes). Most likely the router gave the Pi a **new address**. Hold the button →
-**System › IP address** and use the new `ssh` line. To make the address stay the
+**System › Network** for its Wi-Fi address now (or **System › IP address** for the
+whole `ssh` line). To make the address stay the
 same for good: [Mission 15](../missions/15-a-fixed-address.md).
 
 ## Get the newest version
