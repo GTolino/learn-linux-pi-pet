@@ -40,13 +40,17 @@ remove_rescue_puzzle() {   # only folders the pet made itself (they have the mar
 # --gift, step 2. Runs on its own (systemd-run), because forgetting the Wi-Fi drops
 # an SSH connection over Wi-Fi. The screen starts after that, so the egg left on
 # the e-ink in the box says "plug my cable", not your home network's address.
+# It switches off as soon as the egg is drawn: an egg that stays up looks ready,
+# and plugging it in or typing then would hatch it before it's even wrapped.
+# $1 is state.json: the screen saves the new egg there just before drawing it.
 GIFT_JOB='
 sleep 3
 nmcli -t -f UUID,TYPE connection show | while IFS=: read -r uuid type; do
   [[ $type == 802-11-wireless ]] && nmcli connection delete uuid "$uuid"
 done
 systemctl start pet-screen
-sleep 40
+for _ in $(seq 90); do [[ -f $1 ]] && break; sleep 1; done
+sleep 8
 systemctl poweroff
 '
 
@@ -70,9 +74,10 @@ EOF
     rm -rf -- "$STATE_DIR"
     remove_rescue_puzzle
     rm -f -- "$USER_HOME/.bash_history"
-    step "Forgetting Wi-Fi, drawing the egg, switching off (about a minute)"
-    sudo systemd-run --unit=pi-pet-gift --collect --quiet /bin/bash -c "$GIFT_JOB"
-    note "Wait until the screen shows the egg and the Pi's green light stops blinking."
+    step "Forgetting Wi-Fi, drawing the egg, switching off (about half a minute)"
+    sudo systemd-run --unit=pi-pet-gift --collect --quiet /bin/bash -c "$GIFT_JOB" gift "$STATE_DIR/state.json"
+    note "Don't plug it in or type anything until it has switched itself off:"
+    note "the egg is on the screen and the green light on the Pi has stopped blinking."
     exit 0 ;;
 
   --list)

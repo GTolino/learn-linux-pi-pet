@@ -161,7 +161,9 @@ cable first: a new pet is an **egg** that shows "plug my cable into your router"
    `sudo grep -rIl 'YOUR-WIFI-NAME' /etc /boot/firmware`. `--gift` deletes the
    NetworkManager connections; any other copy has to go too.
 3. **Rehearse hatch day** exactly as she will:
-   - Gift-wrap (next step). The Pi switches off with the egg on screen.
+   - Gift-wrap (next step). The Pi switches off with the egg on screen. **Don't plug
+     it in or type anything until it's off** (green light stopped): a command typed
+     before that hatches the egg.
    - Plug the cable into your router and switch the Pi on. The egg says *No network yet*,
      then shows the `ssh` line.
    - SSH in with that line and type `ls`: it hatches.
