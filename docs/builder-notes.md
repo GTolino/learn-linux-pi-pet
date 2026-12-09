@@ -138,15 +138,25 @@ On the Pi, as her user (not with `sudo`):
 | | |
 |---|---|
 | `./scripts/update.sh` | `git pull` of `main` + restart, safely: refuses if there are uncommitted changes or she's on a branch; fast-forward only; renders every screen with the new code before touching the real one; backs up `state.json` (keeps the last 10 in `~/.local/state/pet/backups/`); installs a changed service file or shell hook; restarts and watches for 15 s. If the preview or the restart fails, it resets to the old commit and restores the brain. |
+| `./scripts/link-github.sh` | Connects `~/pi-pet` to GitHub with a read-only deploy key, so `update.sh` works before she has an account. Run, add the printed key on GitHub, run again. |
 | `./scripts/faint-test.sh` | Makes the pet faint now, to test the rescue puzzle. Backs it up first and prints the line that undoes it. Refuses an egg (it can't starve). |
 | `./scripts/reset-pet.sh` | A new pet. Stops the screen (the only writer), moves `state.json` to `backups/`, removes the rescue puzzle, starts the screen. `--list` / `--restore FILE` bring an old pet back. **`--gift`** is for you only, the last thing before wrapping: see below. |
 
 The pet's data never lives in the repo, so `git pull` can't touch it. A new pet starts
 reading `commands.log` at its end, so it doesn't eat the old pet's history.
 
-The Pi copy needs a remote (`git remote add origin …`, Mission 13 step 1) and a GitHub
-login for the private repo (`gh auth login`, Mission 12). Until then, update it with
-`rsync` from the laptop as before, then `sudo systemctl restart pet-screen`.
+**Linking the Pi to GitHub, before she has an account:** `./scripts/link-github.sh` (as her,
+no sudo). It makes a read-only **deploy key** on the Pi (`~/.ssh/pi-pet-deploy`): an SSH key
+that belongs to the repository, not to anyone's account. The script prints it. Add it on
+GitHub under *Settings → Deploy keys*, leaving *Allow write access* off. Then run the
+script again. It checks GitHub's fingerprint and points `origin` at
+`git@github.com:GTolino/learn-linux-pi-pet.git` with that key (`core.sshCommand`). It also
+fixes the Mac settings an `rsync` copy brings along, and makes `main` follow `origin/main`.
+From then on, `./scripts/update.sh` works. `--gift` keeps the key.
+
+**When she has her own account:** invite her (*Settings → Collaborators*). Mission 13,
+step 1, switches her copy to her own `gh` login. Then you can delete the deploy key on
+GitHub.
 
 ## Before wrapping it
 

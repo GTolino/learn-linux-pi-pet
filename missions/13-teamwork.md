@@ -34,30 +34,40 @@ There are two kinds of change:
 - a **fix**: something broken that you repair. It usually starts with an **issue**
   (a bug report). Branch name: `fix/...`
 
-## 1. Connect the pet's code to GitHub (once)
+## 1. Use your own GitHub account (once)
 
-Your `~/pi-pet` is already a git repository, with the whole history of the pet in
-it. It just doesn't know about GitHub yet:
+Your `~/pi-pet` is already connected to GitHub, but **read-only**: it has a key that
+can download new versions of the pet (`./scripts/update.sh`) and nothing else. To share
+your own changes, git has to use **your** account:
+
+1. Make a free account on [github.com](https://github.com) if you don't have one yet
+   (Mission 12), and send your username to whoever gave you the Pi. They add you to
+   the project (on GitHub: *Settings → Collaborators*). You get an email invitation:
+   accept it.
+2. Let the Pi log in as you, if you haven't already: `gh auth login` (Mission 12).
+3. Switch your copy to your login:
 
 ```bash
 cd ~/pi-pet
 git remote -v
-```
-
-If that prints nothing, add the remote:
-
-```bash
-git remote add origin https://github.com/GTolino/learn-linux-pi-pet.git
+git remote set-url origin https://github.com/GTolino/learn-linux-pi-pet.git
+git config --unset core.sshCommand
 git fetch origin
-git branch -u origin/main main
 git status
 ```
 
+- `git remote -v` shows where `origin` points now: `git@github.com:...`, the read-only key.
+- `git remote set-url` keeps the same project but uses the `https://` address, which goes
+  through your `gh` login instead of the key.
+- `core.sshCommand` is the setting that told git to use the read-only key. You don't need
+  it any more. (`--unset` removes a setting.)
 - `git fetch` downloads what's on GitHub **without changing your files**. (`git pull`
   is `fetch` plus "update my files".)
-- `git branch -u origin/main main` says: my `main` follows GitHub's `main`.
 - `git status` should say `Your branch is up to date with 'origin/main'`. If it says
   `behind`, run `git pull` to get the newest code.
+
+(If `git remote -v` printed nothing at all, use `git remote add origin` with the same
+`https://` address instead of `set-url`, then `git branch -u origin/main main`.)
 
 Changed files from Missions [10](10-change-the-rules.md) and
 [11](11-draw-a-face.md) show up as `modified`. That's fine: you're about to share one.
