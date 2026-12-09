@@ -62,20 +62,24 @@ writes it (so two programs never fight over it). When you run `pet name`, the
 |---|---|
 | `pipet/pet/rules.toml` | All the game numbers: how fast it gets hungry, how much food a command gives... |
 | `pipet/pet/curriculum.toml` | The commands it craves, with hints |
-| `pipet/pet/model.py` | The rules in code: eating, time passing, levels, achievements, fainting |
+| `pipet/pet/rules.py` | Reads `rules.toml` and `curriculum.toml`, and says which line is wrong if there's a typo |
+| `pipet/pet/state.py` | What the brain holds (`state.json`) |
+| `pipet/pet/model.py` | The rules in code: eating, time passing, levels, fainting |
+| `pipet/pet/achievements.py` | The badges, one line each |
 | `pipet/pet/mood.py` | Picks the face and what it says |
 | `pipet/pet/faces.py` | The faces |
 | `pipet/pet/sources.py` | Reads the command log, the Pi's temperature, memory, processes... |
 | `pipet/pet/rescue.py` | Builds the rescue puzzles |
 | `pipet/pet/engine.py` | Glues it together and saves the brain |
 | `pipet/ui/render.py` | Draws every screen (start here to change how things look!) |
-| `pipet/ui/app.py` | The screen program: buttons, menu, timers |
+| `pipet/ui/app.py` | The screen program: buttons, timers, redrawing |
+| `pipet/ui/menu_tree.py` | What's in the menu, and what each item does |
 | `pipet/ui/player.py` | Talks to MPD |
 | `pipet/pisugar.py` | Battery |
-| `pipet/ui/system.py` | Pi health, IP address, reboot and power off, for the screen |
+| `pipet/ui/system.py` | Pi health, IP address, router and MAC address (only reads them), reboot and power off, for the screen |
 | `pipet/cli.py` | The `pet` command |
 | `config/shell/pet-hook.bash` | The shell hook |
-| `scripts/` | The setup scripts that made this SD card |
+| `scripts/` | The setup scripts that made this SD card, plus `update.sh` (get the newest version) and `reset-pet.sh` (start over) |
 | `tests/` | Checks that run on any computer: `python3 -m unittest discover -s tests -t .` |
 | `.github/` | The questions GitHub asks when you open a pull request or an issue ([Mission 13](../missions/13-teamwork.md)) |
 

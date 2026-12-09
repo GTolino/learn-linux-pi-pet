@@ -22,6 +22,7 @@ can mean the program stopped.
    `tail -3 ~/.local/state/pet/commands.log`
 4. Did you start the command with a space? Those are private on purpose.
 5. Is the screen running? (above)
+6. Is it still an egg? It only hatches once the Pi is on Wi-Fi ([Hatch day](hatch-day.md)).
 
 ## No sound
 
@@ -60,11 +61,48 @@ sudo nano /etc/default/pi-pet        # change PET_ROTATE_180=0 to 1
 sudo systemctl restart pet-screen
 ```
 
+## SSH stopped working
+
+`ssh` hangs and then says *Connection timed out*, but the Pi is on (the pet's screen
+changes). Most likely the router gave the Pi a **new address**. Hold the button →
+**System › Network** for its Wi-Fi address now (or **System › IP address** for the
+whole `ssh` line). To make the address stay the
+same for good: [Mission 15](../missions/15-a-fixed-address.md).
+
+## Get the newest version
+
+When something new is merged on GitHub ([Mission 13](../missions/13-teamwork.md)):
+
+```bash
+cd ~/pi-pet
+./scripts/update.sh
+```
+
+Run it as yourself, without `sudo` (it asks for your password when it needs it).
+It refuses to run if git has changes you haven't committed, so nothing of yours is
+ever overwritten. It backs up the pet's brain first, in `~/.local/state/pet/backups/`,
+and if the new version crashes it puts the old one back by itself.
+
+## Start over with a new pet
+
+```bash
+cd ~/pi-pet
+./scripts/reset-pet.sh                  # asks first: type NEW
+./scripts/reset-pet.sh --list           # every pet you can go back to
+./scripts/reset-pet.sh --restore FILE   # bring one back
+```
+
+The old pet is never deleted: it's moved into `~/.local/state/pet/backups/`. The new
+one starts as an egg: type any command to hatch it.
+
+(Why not just delete `state.json`? The screen keeps the pet in memory and saves it
+again a minute later. The script stops the screen first, then swaps the brain.)
+
 ## The pet forgot everything
 
 If the screen program can't read the pet's brain (a typo after editing `state.json`
 by hand, or the power went at a bad moment), it never throws it away. It renames it
-and starts a new pet:
+and starts a new pet (an egg: any command hatches it):
 
 ```bash
 ls ~/.local/state/pet/                  # state.broken-1733412000.json = the old brain

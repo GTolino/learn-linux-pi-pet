@@ -59,7 +59,8 @@ cat state.json
 ```
 
 It's written in **JSON**, a very common way of storing data as text. `{ }` holds
-named values (`"food": 63.2`), `[ ]` holds lists (`"known": ["cat", "date", ...]`).
+named values (`"name": "Mochi"`), and they can go inside each other
+(`"stats": {"food": 63.2, "fun": 51.0}`). `[ ]` holds lists (`"active_days": ["2026-12-24", ...]`).
 Can you find its name? Its food? The commands it knows?
 
 Only the pet's screen program writes this file, about once a minute. (Editing it by

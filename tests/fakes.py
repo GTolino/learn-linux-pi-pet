@@ -48,13 +48,14 @@ def _parse_filter(expr: str):
 
 
 def _matches(song, flt):
+    """Like real MPD: an empty value matches songs that don't have the tag."""
     _, title, artists, album, _ = song
     for tag, value in flt.items():
-        if tag == "artist" and value not in artists:
+        if tag == "artist" and value not in (artists or [""]):
             return False
-        if tag == "album" and value != album:
+        if tag == "album" and value != (album or ""):
             return False
-        if tag == "title" and value != title:
+        if tag == "title" and value != (title or ""):
             return False
     return True
 
@@ -110,8 +111,9 @@ class FakeMPD:
         for s in SONGS:
             if not _matches(s, flt):
                 continue
-            vals = s[2] if tag.lower() == "artist" else [s[3]] if tag.lower() == "album" else []
-            values += [v for v in vals if v and v not in values]
+            # real MPD lists "" for songs without the tag
+            vals = (s[2] or [""]) if tag.lower() == "artist" else [s[3] or ""] if tag.lower() == "album" else []
+            values += [v for v in vals if v not in values]
         key = tag.capitalize()
         return [f"{key}: {v}" for v in values]
 
@@ -147,6 +149,8 @@ class FakeMPD:
         return []
 
     def cmd_next(self):
+        if self.state == "stop":
+            raise ValueError("Not playing")          # what real MPD answers
         if self.queue:
             self.pos = (self.pos + 1) % len(self.queue)
             self.elapsed = 0
@@ -154,6 +158,8 @@ class FakeMPD:
         return []
 
     def cmd_previous(self):
+        if self.state == "stop":
+            raise ValueError("Not playing")
         if self.queue:
             self.pos = max(0, self.pos - 1)
             self._notify("player")

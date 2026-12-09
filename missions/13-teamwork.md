@@ -232,6 +232,18 @@ The pet runs whatever is in `~/pi-pet` right now: the branch you're on, after a
 restart. `git branch` tells you which one. If the pet stops working after you switch,
 `git switch main` and restart the screen. `main` always works.
 
+**Getting the newest `main`** (after a PR is merged, yours or someone else's):
+
+```bash
+cd ~/pi-pet
+./scripts/update.sh
+```
+
+It's `git pull` and a restart, done carefully: it checks nothing is unsaved, shows
+what's new, tries the new code on pictures before the real screen, backs up the
+pet's brain, and if the new version crashes it puts the old one back by itself.
+Read the script: every step is a command from these missions.
+
 ## The team rules
 
 1. Never commit straight to `main`. Always a branch and a pull request.

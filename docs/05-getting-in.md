@@ -18,6 +18,10 @@ ssh yourname@pi-pet.local
 don't work on your network, use the IP address instead: on the e-ink screen, hold
 the button → **System › IP address**. It shows the exact `ssh` line to type.
 
+The address can change now and then (the router decides). If SSH suddenly can't find
+the Pi, check the screen for the new one. To make it stay the same:
+[Mission 15](../missions/15-a-fixed-address.md).
+
 ![](img/19-ip-address.png)
 
 Tired of typing your password? Make a key on your laptop and copy it over (once):
@@ -29,8 +33,8 @@ ssh-copy-id yourname@pi-pet.local
 
 ## Another Wi-Fi network
 
-The Pi already knows your home Wi-Fi and joins it by itself. To add another one
-(at a friend's house, say):
+The Pi joins the Wi-Fi you gave it on [hatch day](hatch-day.md) by itself. To add
+another one (at a friend's house, say):
 
 - **On the desktop:** click the network icon at the top right and pick the network.
 - **Without a screen:** connect the Ethernet cable, SSH in, then `sudo raspi-config`

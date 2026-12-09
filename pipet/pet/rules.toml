@@ -1,42 +1,74 @@
 # The pet's game rules. Change a number, then restart the screen:
 #   sudo systemctl restart pet-screen
-# (Mission 10 is about exactly this.)
+# (Mission 10 is about exactly this.) If the pet doesn't come back,
+# `journalctl -u pet-screen -n 20` says which line it didn't like.
 
-[food]                       # food goes up when you run commands in the terminal
+# --- Stats: the bars on the screen ---------------------------------------------
+# Each [stats.NAME] section is one stat. Copy a section to give your pet a new
+# one, then say what changes it in [gains] below.
+
+[stats.food]
+label = "FOOD"               # the name on the screen
 max = 100
-start = 70
+start = 70                   # a brand-new pet starts with this much
 decay_per_hour = 4           # full -> empty in about a day
-night_decay_per_hour = 2
-known_command = 1            # a command it has tasted before
-new_command = 10             # a command it has NEVER tasted: big meal!
-pipe_or_redirect = 3         # bonus for  |  or  >
-repeat_window_minutes = 10   # the same command again this soon: no food
+night_decay_per_hour = 2     # it's asleep at night, so it gets hungry slower
 max_gain_per_hour = 30       # no cheating by spamming `ls`
 
-[fun]                        # fun goes up with variety
+[stats.fun]
+label = "FUN"
 max = 100
 start = 60
 decay_per_hour = 3
-music_per_hour = 6           # music is nice...
-music_max = 60               # ...but can only make it so happy
-bored_after_music_minutes = 120   # music for this long with no commands = bored
-bored_decay_per_hour = 5
-new_command = 5
-long_running_program = 2     # you started a program that keeps running (htop, a script...)
+
+# --- Gains: what each thing you do gives the pet ---------------------------------
+# One section per thing that happens. Inside: a stat (or xp) and how much it
+# changes. Use a minus to take some away. A missing line means "no change".
+
+[gains.new_command]          # a command it has NEVER tasted: a big meal!
+food = 10
+fun = 5
+xp = 10
+
+[gains.known_command]        # a command it has tasted before
+food = 1
+
+[gains.pipe_or_redirect]     # bonus for  |  or  >
+food = 3
+
+[gains.long_running_program] # you started a program that keeps running (htop, a script...)
+fun = 2
+
+[gains.achievement]          # each badge
+xp = 25
+
+[gains.active_day]           # each day you use the terminal at all
+xp = 5
+
+[gains.music_per_hour]       # music is nice...
+fun = 6
+
+[gains.bored_per_hour]       # ...until it gets bored of only music
+fun = -5
+
+[anti_spam]
+repeat_window_minutes = 10   # the same command again this soon: nothing
+
+[music]
+up_to = 60                   # music can only make a stat this high, no higher
+bored_after_minutes = 120    # music for this long while you don't type anything = bored
 
 [xp]
-new_command = 10
-achievement = 25
-active_day = 5               # each day you use the terminal at all
 # XP needed for level 1, 2, 3, ...
 levels = [0, 40, 100, 180, 280, 400, 550, 750, 1000, 1300, 1700, 2200]
+levels_per_tier = 2          # every 2 levels unlock the next group in curriculum.toml
 
 [sleep]
 idle_minutes = 45            # no commands, no buttons, no music for this long = nap
 night_start = 23             # hours, 24h clock
 night_end = 7
 
-[health]                     # health isn't a number: it's how the Pi is doing
+[health]                     # health isn't a stat: it's how the Pi is doing
 hot_celsius = 70
 disk_full_percent = 90
 memory_low_percent = 10
@@ -45,12 +77,16 @@ busy_load = 2.0              # 1-minute load average: "working hard!"
 
 [faint]
 starving_hours = 24          # food at 0 this long = it faints
-revive_food = 40             # food after you rescue it
-revive_fun = 50
+
+[faint.revive_to]            # after you rescue it, it has at least this much
+food = 40
+fun = 50
 
 [moods]
 reaction_seconds = 120       # how long a reaction (new command, level up...) stays on screen
-hungry_below = 25
-happy_food_above = 60
-happy_fun_above = 50
+hungry_below = 25            # food below this: hungry face
 speech_change_minutes = 5    # how often the speech bubble changes (e-ink likes calm)
+
+[moods.happy_above]          # every stat here above its number: happy face
+food = 60
+fun = 50

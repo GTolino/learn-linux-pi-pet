@@ -57,6 +57,29 @@ class MusicInfo(unittest.TestCase):
         # proves we never sent the old 'list album artist X' syntax
         self.assertFalse(any(c[0] == "list" and len(c) > 3 for c in self.server.commands))
 
+    def test_songs_without_tags_are_in_the_library(self):
+        """An untagged M4A or MP3 shows up as Unknown artist › Unknown album, last in the list."""
+        from types import SimpleNamespace
+        from pipet.ui.menu_tree import MenuTree
+        tree = MenuTree(SimpleNamespace(player=self.player))
+        artists = [item.text() for item in tree.library()]
+        self.assertEqual(artists[-1], "Unknown artist")
+        self.assertIn("Daft Punk", artists)
+        albums = tree.albums("")
+        self.assertEqual([item.text() for item in albums], ["All songs", "Unknown album"])
+        albums[1].action()
+        s = self.player.status()
+        self.assertEqual((s.track.title, s.queue_length), ("track07.mp3", 1))
+
+    def test_next_while_stopped_starts_the_music(self):
+        """MPD refuses `next` when nothing plays; a double tap should start the music instead."""
+        self.player.next()                               # empty queue: nothing to do, no error
+        self.player.previous()
+        self.player.play_everything()
+        self.server.cmd_clear(); self.server.cmd_add("/")   # stopped, with songs queued
+        self.player.next()
+        self.assertEqual(self.player.status().state, "play")
+
     def test_controls(self):
         self.player.play_artist("Daft Punk")
         self.player.toggle()
@@ -77,6 +100,19 @@ class MusicInfo(unittest.TestCase):
         self.assertEqual(self.player.playlists(), ["chill"])
         self.player.play_playlist("chill")
         self.assertEqual(self.player.status().queue_length, 2)
+
+    def test_an_mpd_error_is_not_sent_twice(self):
+        """Only a dropped connection is retried: `next` must never skip two songs."""
+        with self.assertRaises(mpd.CommandError):
+            self.player.play_playlist("no such playlist")
+        self.assertEqual(sum(1 for c in self.server.commands if c[0] == "load"), 1)
+        self.player.play_everything()                    # and the connection still works
+        self.assertEqual(self.player.status().state, "play")
+
+    def test_reconnects_after_mpd_restarts(self):
+        self.player.status()
+        self.player.client._sock.close()                 # the connection drops
+        self.assertEqual(self.player.status().state, "stop")
 
     def test_screen_is_told_about_changes(self):
         """The screen redraws when MPD says something changed: no polling."""

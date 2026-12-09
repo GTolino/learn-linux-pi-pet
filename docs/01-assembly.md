@@ -31,4 +31,4 @@ Press the PiSugar button. After about a minute the pet appears on the screen.
 If nothing shows up, charge the PiSugar over USB-C for an hour first.
 Screen upside down? See [06 Recovery](06-recovery.md#the-screen-is-upside-down).
 
-Next: [02 First boot](02-first-boot.md)
+Next: [Hatch day](hatch-day.md)

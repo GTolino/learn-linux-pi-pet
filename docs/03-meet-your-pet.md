@@ -10,6 +10,17 @@
 | Bars | **FOOD** and **FUN**, and how many commands it knows |
 | Bottom | The song that's playing |
 
+## The egg
+
+A brand-new pet is an **egg**. It doesn't get hungry or bored, and until it hatches
+it tells you how to reach it: plug the cable into the router, then the `ssh` line to
+type on your laptop, then to give it Wi-Fi. **It hatches on the first command you type
+once the Pi is on Wi-Fi.** That way you can always reach it without the cable.
+([Hatch day](hatch-day.md) walks you through it.) Starting over with
+`./scripts/reset-pet.sh` gives you a new egg.
+
+![](img/22-egg-ssh.png)
+
 ## What it eats
 
 | You do | It gets |

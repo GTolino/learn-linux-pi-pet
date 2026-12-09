@@ -89,7 +89,7 @@ Every connection is a plain-text contract she can watch with ordinary tools:
 | Contract | Format | Writer → reader | Look at it |
 |---|---|---|---|
 | `commands.log` | TSV: time, exit code, flags `p`/`r`/`s`, command names | hook → engine | `tail -f ~/.local/state/pet/commands.log` |
-| `state.json` | JSON of `PetState` (`pipet/pet/model.py`) | engine only → `pet` CLI | `cat ~/.local/state/pet/state.json` |
+| `state.json` | JSON of `PetState` (`pipet/pet/state.py`) | engine only → `pet` CLI | `cat ~/.local/state/pet/state.json` |
 | `events.sock` | Unix datagram, one short text message | `pet button`/`pet name`/`pet revive` → screen | `pet button single` |
 | PiSugar | text over TCP 8423 | screen ↔ pisugar-server | `echo "get battery" \| nc -q 1 127.0.0.1 8423` |
 | MPD | MPD protocol over TCP 6600 | screen, `mpc`, phone apps ↔ MPD | `mpc` |
@@ -103,16 +103,20 @@ hardware sits behind small adapters that each have a fake twin for laptops and t
 ```
  cli.py  (the `pet` command; cmd_screen() is the composition root: it wires real parts)
    │
-   ├── ui/app.py ─────── the event loop, buttons, menu tree, timers
+   ├── ui/app.py ─────── the event loop, buttons, timers, redrawing
+   │     ├── ui/menu_tree.py what's in the menu, and what each item does
    │     ├── ui/render.py   draws every screen (Pillow)      ── pure: image in, image out
    │     ├── ui/menu.py     one-button menu                  ── pure
    │     ├── ui/display.py  EpdDisplay   | PreviewDisplay (PNG files)
    │     ├── ui/player.py   MpdPlayer    | DemoPlayer
-   │     ├── ui/system.py   RealSystem   | DemoSystem       (battery, health, IP address, power)
+   │     ├── ui/system.py   RealSystem   | DemoSystem       (battery, health, IP, router, MAC, power)
    │     └── pet/engine.py  ◄── the one seam between the device and the pet
    │
    ├── pet/  ── the pet, no hardware, no UI:
-   │     model.py    rules: eat, tick, levels, faint, revive (clock passed in: testable)
+   │     rules.py    reads + checks rules.toml / curriculum.toml (a typo names the line)
+   │     state.py    PetState: what state.json holds; upgrades and checks old/hand-edited brains
+   │     model.py    life: eat, tick, levels, faint, revive (clock passed in: testable)
+   │     achievements.py  the badges, one line each
    │     mood.py     face + speech from state and vitals
    │     faces.py    the faces          rules.toml / curriculum.toml   the numbers and cravings
    │     rescue.py   builds the faint puzzle in ~/.pet
@@ -156,12 +160,30 @@ hardware sits behind small adapters that each have a fake twin for laptops and t
 
 Each bug fix has a test in `tests/test_robustness.py` or `tests/test_pet.py` that fails on the old code.
 
+**Fixed in the refactor** (tests in `tests/test_extending.py` and `tests/test_music.py`)
+
+| Problem | Effect | Fix |
+|---|---|---|
+| Saving `state.json` raised on a full or read-only SD card | Crash, restart, crash again every 10 s, flashing the e-ink each time | `save()` logs once and keeps the pet in memory |
+| A hand-edited `state.json` with a wrong type (`"food": "lots"`) | Loaded fine, then crashed the screen at the next tick, forever | Types are checked on load; a bad brain is kept as `state.broken-*` like broken JSON |
+| A new pet (deleted or broken `state.json`) read `commands.log` from the start | Instantly "learned" every command ever typed, with old badges | A new pet starts reading at the end of the log |
+| `~/.pet` deleted while the pet was fainted | The puzzle was gone and the pet could never be rescued | The puzzle is hidden again at the next tick |
+| MPD commands were retried after any error | A timeout on `next` could skip two songs; a failing `load` ran twice | Only a dropped connection is retried |
+| A missing key in `rules.toml` | A `KeyError` deep in the code, sometimes hours later | Checked at start: the message names the section and key |
+| `press()` caught every `KeyError` | A bug inside a menu action was silently ignored | Unknown gestures are rejected up front; errors show "Oops" |
+| An empty sub-menu | Division by zero on the next tap | `select()` doesn't open an empty list |
+| The button thread ended on any socket error | The screen went deaf until restarted | It keeps listening unless the screen is shutting down |
+| Menu timeout and sleep timer were checked once a minute | "30 s" really meant 30–90 s | Checked on every loop (≤ 2 s) |
+| A fainted pet still used up the hourly food allowance | After a rescue it couldn't eat for up to an hour | A fainted pet gains no stats (XP still counts) |
+| `pet name` printed the first changed `last_event` | A command typed in another terminal could print "You saved me!" | Only a "said"/"revived" event newer than the request counts |
+
 **Coupling left on purpose** (worth knowing before changing them)
 - `pet-screen` does three jobs: the pet, the music remote and the device menu
   (network, health, power). Retiring the pet means changing `ui/app.py` (below),
   not just disabling a service.
 - `pet name` / `pet revive` get their answer by re-reading `state.json` and waiting
-  for `last_event` to change. Simple, but it ties the CLI to that field.
+  for a `last_event` stamped after the request was sent. Simple, but it ties the CLI
+  to that field.
 - The Pi-health reader lives in `pet/sources.py` though the device menu uses it too.
 - `pet` (the CLI status) doesn't ask MPD, so with music playing it can show
   "sleeping" while the e-ink shows awake.
@@ -177,9 +199,13 @@ The order she'll probably want, each step reversible:
    shows the result without touching the screen; `git diff` / `git restore` undo.
    Changes she wants to keep go to the shared GitHub repo as branches and pull
    requests (missions 12–13; templates in `.github/`).
-2. **Add to it**: a menu entry is one `Item(...)` in `App.root_items()`; a new
-   screen is a function in `render.py` returning a 250×122 image; a new mood is a
-   face plus a rule in `mood.py`. The tests (`python3 -m unittest discover -s tests -t .`)
+2. **Add to it**: a new stat is a `[stats.NAME]` section plus lines in `[gains]`
+   (`rules.toml`; the home screen and `pet` draw every stat); a badge is one line in
+   `achievements.py`; a mood is a face plus a function in `mood.MOODS` (the first one is `egg`: a pet that hasn't
+   hatched yet, which reads the Pi's address to show the `ssh` line; it hatches on the
+   first command once the Pi is on Wi-Fi, `engine.poll(on_wifi=...)`); a menu entry is
+   one `Item(...)` in `ui/menu_tree.py`; a new screen is a function in `render.py`
+   returning a 250×122 image. The tests (`python3 -m unittest discover -s tests -t .`)
    walk every menu item and check nothing is cut off.
 3. **Build beside it**: her own scripts, `~/.config/systemd/user/` services
    (mission 09), web servers, I²C sensors. None of it touches the pet. MPD and

@@ -1,15 +1,21 @@
 """How the pet feels right now: which face, and what it says.
 
-The most important feeling wins, in this order:
+The first feeling in MOODS that applies wins, so the order is the priority:
 
-    fainted > reaction (just learned something!) > sick (the Pi isn't well)
-    > sleeping > hungry > bored > busy > happy > neutral
+    egg > fainted > reaction (just learned something!) > sick (the Pi isn't well)
+    > sleeping > hungry > bored > busy > (otherwise) happy or neutral
+
+Add a mood: write a function like the ones below that returns a Mood (or None
+when it doesn't apply), put it in MOODS, and give it a face in faces.py.
 """
 from dataclasses import dataclass
-from typing import List
+from typing import Callable, List, Optional, Sequence, Tuple
 
+from pipet import config
 from pipet.pet import model
 from pipet.pet.faces import FACES
+from pipet.pet.rules import FOOD
+from pipet.pet.state import PetState
 
 
 @dataclass
@@ -17,10 +23,34 @@ class Mood:
     key: str
     face: str
     speech: str
+    banner: str = ""                 # a bold line in place of the stats (the egg's ssh line)
 
 
-def _mood(key: str, speech: str) -> Mood:
-    return Mood(key, FACES[key], speech)
+@dataclass
+class Situation:
+    """Everything a mood may look at."""
+    state: PetState
+    rules: dict
+    curriculum: list
+    now: float
+    vitals: object = None            # sources.Vitals, or None if unknown
+    music_playing: bool = False
+    addresses: Sequence[Tuple[str, str]] = ()   # [("eth0", "192.168.1.42")]: only read for the egg
+
+
+def _mood(key: str, speech: str, banner: str = "") -> Mood:
+    return Mood(key, FACES[key], speech, banner)
+
+
+REACTIONS = {
+    "new_command": ("excited", "Yum! `{d}` is new! I love it"),
+    "level_up":    ("proud",   "LEVEL {d}! New commands to taste!"),
+    "achievement": ("proud",   "Achievement: {d}!"),
+    "confused":    ("confused", "`{d}`? Never heard of it. Typo? (exit code 127 = not found)"),
+    "revived":     ("love",    "You saved me! Thank you!!"),
+    "hatched":     ("excited", "I hatched! Hi!! Give me a name, like: pet name Mochi"),
+    "said":        ("happy",   "{d}"),
+}
 
 
 def pi_problems(vitals, rules: dict) -> List[tuple]:
@@ -42,53 +72,104 @@ def pi_problems(vitals, rules: dict) -> List[tuple]:
     return out
 
 
-REACTIONS = {
-    "new_command": ("excited", "Yum! `{d}` is new! I love it"),
-    "level_up":    ("proud",   "LEVEL {d}! New commands to taste!"),
-    "achievement": ("proud",   "Achievement: {d}!"),
-    "confused":    ("confused", "`{d}`? Never heard of it. Typo? (exit code 127 = not found)"),
-    "revived":     ("love",    "You saved me! Thank you!!"),
-    "said":        ("happy",   "{d}"),
-}
+# --- the moods, in order -------------------------------------------------------------
+
+def wifi_address(addresses: Sequence[Tuple[str, str]]) -> Optional[str]:
+    """The Pi's Wi-Fi address (wlan0...), or None if it isn't on Wi-Fi."""
+    return next((ip for iface, ip in addresses if iface.startswith("wl")), None)
 
 
-def current(state: model.PetState, rules: dict, curriculum: list, now: float,
-            vitals=None, music_playing: bool = False) -> Mood:
-    m = rules["moods"]
-    if state.fainted:
-        hint = state.rescue["hint"] if state.rescue else "Help! Open a terminal..."
-        return _mood("fainted", f"I fainted! {hint} Then: pet revive CODE")
+def egg(s: Situation) -> Optional[Mood]:
+    """Not hatched yet: say how to get in, step by step. It hatches on the first
+    command typed once the Pi is on Wi-Fi (model.apply_command)."""
+    if s.state.hatched:
+        return None
+    if not s.addresses:
+        return _mood("egg", "Almost hatching! Plug my cable into your router.", "No network yet")
+    wifi = wifi_address(s.addresses)
+    if wifi is None:
+        return _mood("egg_hatching", "Connect from a laptop, then give me Wi-Fi: sudo raspi-config",
+                     f"ssh {config.PET_USER}@{s.addresses[0][1]}")
+    return _mood("egg_hatching", "Wi-Fi works! Now type anything to hatch me!",
+                 f"ssh {config.PET_USER}@{wifi}")
 
-    ev = state.last_event
-    if ev and ev["kind"] in REACTIONS and now - ev["at"] < m["reaction_seconds"]:
-        face, text = REACTIONS[ev["kind"]]
-        return _mood(face, text.format(d=ev["detail"]))
 
-    problems = pi_problems(vitals, rules)
-    if problems:
-        return _mood(*problems[0])
+def fainted(s: Situation) -> Optional[Mood]:
+    if not s.state.fainted:
+        return None
+    hint = s.state.rescue["hint"] if s.state.rescue else "Help! Open a terminal..."
+    return _mood("fainted", f"I fainted! {hint} Then: pet revive CODE")
 
-    if model.is_sleeping(state, rules, now, music_playing):
+
+def reacting(s: Situation) -> Optional[Mood]:
+    """Something just happened (a new command, a level...): show it for a while."""
+    ev = s.state.last_event
+    if not ev or ev.get("kind") not in REACTIONS or s.now - ev.get("at", 0) >= s.rules["moods"]["reaction_seconds"]:
+        return None
+    face, text = REACTIONS[ev["kind"]]
+    return _mood(face, text.format(d=ev.get("detail", "")))
+
+
+def unwell(s: Situation) -> Optional[Mood]:
+    problems = pi_problems(s.vitals, s.rules)
+    return _mood(*problems[0]) if problems else None
+
+
+def sleeping(s: Situation) -> Optional[Mood]:
+    if model.is_sleeping(s.state, s.rules, s.now, s.music_playing):
         return _mood("sleeping", "Zzz... (run a command to wake me)")
+    return None
 
-    crave = model.cravings(state, rules, curriculum, limit=3)
-    if state.food < m["hungry_below"]:
-        tip = f" Maybe `{crave[0]['name']}`?" if crave else ""
-        return _mood("hungry", "I'm hungry... feed me a command!" + tip)
 
-    if model.is_bored(state, rules, now, music_playing):
+def hungry(s: Situation) -> Optional[Mood]:
+    if s.state.stats[FOOD] >= s.rules["moods"]["hungry_below"]:
+        return None
+    crave = model.cravings(s.state, s.rules, s.curriculum, limit=1)
+    tip = f" Maybe `{crave[0]['name']}`?" if crave else ""
+    return _mood("hungry", "I'm hungry... feed me a command!" + tip)
+
+
+def bored(s: Situation) -> Optional[Mood]:
+    if model.is_bored(s.state, s.rules, s.now, s.music_playing):
         return _mood("bored", "Just music again? Teach me something!")
+    return None
 
-    if vitals is not None and vitals.load1 is not None and vitals.load1 >= rules["health"]["busy_load"]:
-        return _mood("busy", f"Working hard! Load {vitals.load1:.1f}")
 
-    # Calm moments: rotate through cravings and tips, changing every few minutes.
-    lines = []
-    for c in crave:
-        lines.append(f"Never tasted `{c['name']}`: {c['hint']}. Try: {c['try']}")
-    lines.append(f"I know {len(state.known)} commands. LV {model.level(state, rules)}")
+def busy(s: Situation) -> Optional[Mood]:
+    load = getattr(s.vitals, "load1", None)
+    if load is not None and load >= s.rules["health"]["busy_load"]:
+        return _mood("busy", f"Working hard! Load {load:.1f}")
+    return None
+
+
+def calm(s: Situation) -> Mood:
+    """Nothing special: rotate through cravings and tips, changing every few minutes."""
+    crave = model.cravings(s.state, s.rules, s.curriculum, limit=3)
+    lines = [f"Never tasted `{c['name']}`: {c['hint']}. Try: {c['try']}" for c in crave]
+    lines.append(f"I know {len(s.state.known)} commands. LV {model.level(s.state, s.rules)}")
     if not crave:
         lines.append("I've tasted everything at this level! Level up for more")
-    pick = lines[int(now // (m["speech_change_minutes"] * 60)) % len(lines)]
-    happy = state.food > m["happy_food_above"] and state.fun > m["happy_fun_above"]
-    return _mood("happy" if happy else "neutral", pick)
+    pick = lines[int(s.now // (s.rules["moods"]["speech_change_minutes"] * 60)) % len(lines)]
+    return _mood("happy" if is_happy(s.state, s.rules) else "neutral", pick)
+
+
+def is_happy(state: PetState, rules: dict) -> bool:
+    """Every stat in [moods.happy_above] is above its number."""
+    return all(state.stats.get(name, 0) > least
+               for name, least in rules["moods"].get("happy_above", {}).items())
+
+
+MOODS: List[Callable[[Situation], Optional[Mood]]] = [
+    egg, fainted, reacting, unwell, sleeping, hungry, bored, busy,
+]
+
+
+def current(state: PetState, rules: dict, curriculum: list, now: float,
+            vitals=None, music_playing: bool = False, addresses=()) -> Mood:
+    """The pet's mood right now: the first of MOODS that applies, or calm."""
+    s = Situation(state, rules, curriculum, now, vitals, music_playing, addresses)
+    for mood in MOODS:
+        found = mood(s)
+        if found:
+            return found
+    return calm(s)

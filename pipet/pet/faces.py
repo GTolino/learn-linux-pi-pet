@@ -21,4 +21,8 @@ FACES = {
     "busy":     "(≖_≖)",
     "sleeping": "(⇀‿‿↼)",
     "fainted":  "(×_×)",
+    # The eggs are drawn as pictures on the e-ink (render.DRAWN_FACES);
+    # this text is what `pet` prints in the terminal.
+    "egg":          "(◜ ‿ ◝)",
+    "egg_hatching": "(◜•‿•◝)",
 }

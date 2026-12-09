@@ -15,32 +15,23 @@ What the button does:
     Menu               move down       select         back
     Message            back            back           back
 
-The menu tree (built in root_items() and friends):
-
-    Now playing        the big music screen
-    Library ›          Shuffle everything / artist › album
-    Playlists ›
-    Previous track
-    Playback ›         Shuffle, Repeat, Volume ›, Sleep timer ›
-    Pet ›              Stats, Learned commands ›, What to try next, Achievements ›
-    System ›           Pi health, Battery, IP address, Rescan music, Reboot ›
-    Shut down ›
+What's in the menu is in menu_tree.py; how each screen looks is in render.py.
 """
 import queue
 import threading
 import time
+import traceback
 from typing import Callable, List, Optional
 
 from pipet import config, events
-from pipet.pet import model
+from pipet.pet import mood
 from pipet.ui import render
-from pipet.ui.menu import BACK, CLOSE, NONE, STAY, Item, Menu, confirm
+from pipet.ui.menu import Menu
+from pipet.ui.menu_tree import MenuTree
 from pipet.ui.player import PlayerState
 
-
-def do(*_):
-    """Lets a lambda run something and then return a menu result: lambda: do(x(), CLOSE)."""
-    return _[-1]
+GESTURES = ("single", "double", "long")
+FINAL_SCREEN_TIMEOUT = 90       # "Goodbye" still up after this long? The shutdown didn't happen.
 
 
 class App:
@@ -49,13 +40,15 @@ class App:
         self.player = player
         self.sys = system
         self.engine = engine
-        self.clock = clock
+        self.clock = clock                       # the pet's time (fake in tests and previews)
         self.q: "queue.Queue" = queue.Queue()
         self.menu = Menu()
+        self.tree = MenuTree(self)
         self.view = "pet"                        # "pet" or "music" when no menu is open
         self.message: Optional[tuple] = None     # (title, lines, footer)
         self.battery = None
         self.vitals = None
+        self.addresses = []          # the Pi's network addresses, read only while it's an egg
         self.sleep_at: Optional[float] = None    # sleep timer deadline (time.monotonic)
         self.last_press = time.monotonic()
         self.last_draw = 0.0
@@ -65,14 +58,19 @@ class App:
         # e-ink (it keeps showing after power-off), so buttons are ignored.
         self.final_since: Optional[float] = None
 
-    # --- helpers ------------------------------------------------------------
+    # --- reading the world ----------------------------------------------------------
     def status(self) -> PlayerState:
+        """What MPD is doing, or "stopped" if it isn't answering."""
         try:
             return self.player.status()
         except Exception:
             return PlayerState()
 
+    def music_playing(self) -> bool:
+        return self.status().state == "play"
+
     def refresh_sensors(self) -> None:
+        """Read the battery and the Pi's health (None if they can't be read)."""
         try:
             self.battery = self.sys.battery()
         except Exception:
@@ -81,38 +79,15 @@ class App:
             self.vitals = self.sys.vitals(self.battery)
         except Exception:
             self.vitals = None
+        try:                         # the egg shows how to connect (reading it, never changing it)
+            self.addresses = [] if self.engine.state.hatched else self.sys.addresses()
+        except Exception:
+            self.addresses = []
 
-    def sleep_minutes_left(self) -> Optional[int]:
-        if self.sleep_at is None:
-            return None
-        return max(1, round((self.sleep_at - time.monotonic()) / 60))
-
+    # --- things the menu uses ---------------------------------------------------------
     def show_message(self, title: str, lines: List[str], footer: str = "any button: back") -> None:
         """A screen of text (max 4 lines; start a line with * for bold)."""
         self.message = (title, lines[:4], footer)
-
-    # --- drawing ------------------------------------------------------------
-    def render(self):
-        if self.message:
-            title, lines, footer = self.message
-            return render.message(title, lines, self.battery, footer)
-        if self.menu.open:
-            return render.menu(*self.menu.view(), self.battery)
-        if self.view == "music":
-            return render.now_playing(self.status(), self.battery, self.sleep_minutes_left())
-        st = self.engine.state
-        playing = self.status()
-        m = self.engine.mood(self.clock(), self.vitals, playing.state == "play")
-        return render.pet_home(m.face, m.speech, st.name, self.engine.level, st.food, st.fun,
-                               len(st.known), self.vitals, self.battery, playing)
-
-    def draw(self, name: str = "") -> None:
-        img = self.render()
-        data = img.tobytes()
-        if data != self.last_image or name:   # e-ink is slow: skip identical frames
-            self.display.show(img, name)
-            self.last_image = data
-        self.last_draw = time.monotonic()
 
     def finish(self, title: str, lines: List[str]) -> None:
         """Last screen before the device goes away. Buttons are ignored from now on."""
@@ -121,206 +96,14 @@ class App:
         self.final_since = time.monotonic()
         self.draw()
 
-    # --- buttons ------------------------------------------------------------
-    def press(self, gesture: str) -> None:
-        if self.final_since:
-            return
-        self.last_press = time.monotonic()
-        self.engine.activity(self.clock())
-        try:
-            if self.message:
-                self.message = None
-            elif self.menu.open:
-                {"single": self.menu.down, "double": self.menu.select, "long": self.menu.back}[gesture]()
-            elif gesture == "single":
-                self.player.toggle()
-            elif gesture == "double":
-                self.player.next()
-            elif gesture == "long":
-                self.menu.start("Menu", self.root_items())
-        except KeyError:
-            pass
-        except Exception as e:   # MPD not running, etc.: say so instead of crashing
-            self.menu.close()
-            self.show_message("Oops", ["*Something went wrong:", str(e)[:80],
-                                       "journalctl -u pet-screen"])
+    def set_sleep_timer(self, minutes: int) -> None:
+        """Pause the music in this many minutes (0: switch the timer off)."""
+        self.sleep_at = time.monotonic() + minutes * 60 if minutes else None
 
-    def handle_request(self, text: str) -> None:
-        """From the `pet` command: name the pet, revive it..."""
-        self.engine.request(text, self.clock())
-        self.engine.save()
-
-    # --- the menu tree --------------------------------------------------------
-    def root_items(self) -> List[Item]:
-        return [
-            Item("Now playing", action=self.show_now_playing),
-            Item("Library", children=self.library_items),
-            Item("Playlists", children=self.playlist_items),
-            Item("Previous track", action=lambda: do(self.player.previous(), CLOSE)),
-            Item("Playback", children=self.playback_items),
-            Item("Pet", children=self.pet_items),
-            Item("System", children=self.system_items),
-            Item("Shut down", children=confirm("Yes, shut down", self.shutdown)),
-        ]
-
-    def show_now_playing(self):
-        self.view = "music"
-        return CLOSE
-
-    # Music ----------------------------------------------------------------------
-    def library_items(self) -> List[Item]:
-        artists = self.player.artists()
-        if not artists:
-            return [Item("No music found", action=lambda: BACK),
-                    Item("Copy songs to ~/Music", action=lambda: BACK),
-                    Item("then: System > Rescan", action=lambda: BACK)]
-        items = [Item("Shuffle everything", action=lambda: do(self.player.play_everything(), CLOSE))]
-        for a in artists:
-            items.append(Item(a, children=lambda a=a: self.album_items(a)))
-        return items
-
-    def album_items(self, artist: str) -> List[Item]:
-        items = [Item("All songs", action=lambda: do(self.player.play_artist(artist), CLOSE))]
-        for al in self.player.albums(artist):
-            items.append(Item(al, action=lambda al=al: do(self.player.play_album(artist, al), CLOSE)))
-        return items
-
-    def playlist_items(self) -> List[Item]:
-        names = self.player.playlists()
-        if not names:
-            return [Item("No playlists yet", action=lambda: BACK),
-                    Item("Make one: mpc save <name>", action=lambda: BACK)]
-        return [Item(n, action=lambda n=n: do(self.player.play_playlist(n), CLOSE)) for n in names]
-
-    def playback_items(self) -> List[Item]:
-        st = self.status
-        return [
-            Item(lambda: f"Shuffle: {'on' if st().shuffle else 'off'}",
-                 action=lambda: do(self.player.set_shuffle(not st().shuffle), STAY)),
-            Item(lambda: f"Repeat: {'on' if st().repeat else 'off'}",
-                 action=lambda: do(self.player.set_repeat(not st().repeat), STAY)),
-            Item(lambda: f"Volume: {st().volume}%", children=self.volume_items,
-                 start_at=lambda kids: min(9, max(0, round(st().volume / 10) - 1))),
-            Item(lambda: "Sleep timer: " + (f"{self.sleep_minutes_left()}m" if self.sleep_at else "off"),
-                 children=self.sleep_items),
-        ]
-
-    def volume_items(self) -> List[Item]:
-        return [Item(f"{v}%", action=lambda v=v: do(self.player.set_volume(v), BACK))
-                for v in range(10, 101, 10)]
-
-    def sleep_items(self) -> List[Item]:
-        def set_timer(minutes):
-            self.sleep_at = time.monotonic() + minutes * 60 if minutes else None
-            return BACK
-        return [Item("Off" if m == 0 else f"{m} minutes", action=lambda m=m: set_timer(m))
-                for m in (0, 15, 30, 45, 60, 90)]
-
-    # Pet ------------------------------------------------------------------------
-    def pet_items(self) -> List[Item]:
-        return [
-            Item("Stats", action=self.show_pet_stats),
-            Item("Learned commands", children=self.learned_items),
-            Item("What to try next", action=self.show_cravings),
-            Item("Achievements", children=self.achievement_items),
-        ]
-
-    def show_pet_stats(self):
-        st, rules = self.engine.state, self.engine.rules
-        lvl = self.engine.level
-        nxt = model.xp_to_next(st, rules)
-        days = int((self.clock() - st.born) // 86400) if st.born else 0
-        self.show_message(f"{st.name} · LV {lvl}", [
-            f"*Food {st.food:.0f}% · Fun {st.fun:.0f}%",
-            f"XP {st.xp}" + (f" · {nxt} to LV {lvl + 1}" if nxt else " · max level!"),
-            f"{len(st.known)} commands · {len(st.achievements)} badges",
-            f"Age {days} day{'s' if days != 1 else ''}",
-        ])
-        return NONE
-
-    def learned_items(self) -> List[Item]:
-        known = sorted(self.engine.state.known.items(), key=lambda kv: -kv[1]["count"])
-        if not known:
-            return [Item("None yet!", action=lambda: BACK),
-                    Item("Open a terminal and type", action=lambda: BACK),
-                    Item("ls  (then Enter)", action=lambda: BACK)]
-        return [Item(f"{name}  ×{info['count']}", action=lambda: BACK) for name, info in known]
-
-    def show_cravings(self):
-        crave = self.engine.cravings(limit=1)
-        if not crave:
-            self.show_message("Try next", ["*Tasted everything here!", "Level up to unlock more.",
-                                           "Edit pipet/pet/curriculum.toml", "to add your own."])
-            return NONE
-        c = crave[0]
-        self.show_message("Try next", [f"*{c['name']}", c["hint"], f"try: {c['try']}",
-                                       "more ideas: pet tips"])
-        return NONE
-
-    def achievement_items(self) -> List[Item]:
-        got = self.engine.state.achievements
-        return [Item(("[x] " if key in got else "[ ] ") + title, action=lambda: BACK)
-                for key, title in model.ACHIEVEMENTS.items()]
-
-    # System -----------------------------------------------------------------------
-    def system_items(self) -> List[Item]:
-        return [
-            Item("Pi health", action=self.show_health),
-            Item("Battery", action=self.show_battery),
-            Item("IP address", action=self.show_address),
-            Item("Rescan music folder", action=self.rescan),
-            Item("Reboot", children=confirm("Yes, reboot", self.reboot)),
-        ]
-
-    def show_health(self):
-        self.refresh_sensors()
-        v = self.vitals
-        if v is None:
-            self.show_message("Pi health", ["Could not read the Pi's health"])
-            return NONE
-        temp = f"{v.temp_c:.0f}°C" if v.temp_c is not None else "?°C"
-        cpu = f"CPU {v.cpu_pct:.0f}%" if v.cpu_pct is not None else f"load {v.load1}"
-        self.show_message("Pi health", [
-            f"*{temp} · {cpu} · {v.procs} processes",
-            f"Memory free: {v.mem_avail_pct:.0f}%" if v.mem_avail_pct is not None else "Memory: ?",
-            f"SD card used: {v.disk_used_pct:.0f}%" if v.disk_used_pct is not None else "SD card: ?",
-            f"Power {'LOW!' if v.undervoltage else 'OK'} · up {render.short_uptime(v.uptime_s)}",
-        ])
-        return NONE
-
-    def show_battery(self):
-        self.refresh_sensors()
-        b = self.battery
-        if b is None:
-            lines = ["*Battery unknown", "Is pisugar-server running?", "systemctl status pisugar-server"]
-        else:
-            lines = [f"*{b.percent}%", "Charging (cable plugged in)" if b.plugged else "On battery",
-                     "Web page: http://<ip>:8421"]
-        self.show_message("Battery", lines)
-        return NONE
-
-    def show_address(self):
-        """How to reach the Pi from a laptop with SSH. It only reads the address."""
-        try:
-            addrs, host = self.sys.addresses(), self.sys.hostname()
-        except Exception:
-            addrs, host = [], "pi-pet"
-        names = {"wlan0": "Wi-Fi", "eth0": "Cable"}
-        lines = [f"*ssh {config.PET_USER}@{host}.local"]
-        lines += [f"{names.get(iface, iface)}: {ip}" for iface, ip in addrs[:2]]
-        lines.append(f"or: ssh {config.PET_USER}@{addrs[0][1]}" if addrs else "Not on a network right now")
-        self.show_message("IP address", lines)
-        return NONE
-
-    def rescan(self):
-        self.player.rescan()
-        self.show_message("Library", ["*Rescanning ~/Music", "New songs appear in", "Library in a few seconds."])
-        return NONE
-
-    def reboot(self):
-        self.finish("Reboot", ["*Restarting...", "Back in about a minute."])
-        self.sys.reboot()
-        return NONE
+    def sleep_minutes_left(self) -> Optional[int]:
+        if self.sleep_at is None:
+            return None
+        return max(1, round((self.sleep_at - time.monotonic()) / 60))
 
     def pause_music(self) -> None:
         """Pause if MPD is there. If it isn't, there's nothing to pause: carry on."""
@@ -329,80 +112,167 @@ class App:
         except Exception:
             pass
 
-    def shutdown(self):
-        self.pause_music()            # MPD being broken must never block shutting down
-        self.finish("Goodbye", ["*Shutting down...", "Wait 15 seconds, then it is", "safe to switch off."])
-        self.sys.poweroff()
-        return NONE
+    # --- drawing ------------------------------------------------------------------------
+    def render(self):
+        """The picture for whatever is showing: a message, the menu, music or the pet."""
+        if self.message:
+            title, lines, footer = self.message
+            return render.message(title, lines, self.battery, footer)
+        if self.menu.open:
+            return render.menu(*self.menu.view(), self.battery)
+        if self.view == "music":
+            return render.now_playing(self.status(), self.battery, self.sleep_minutes_left())
+        return self.render_pet()
 
-    # --- time passing ------------------------------------------------------------
-    def on_tick(self) -> None:
+    def render_pet(self):
+        st, playing = self.engine.state, self.status()
+        m = self.engine.mood(self.clock(), self.vitals, playing.state == "play", self.addresses)
+        name, lvl = (st.name, self.engine.level) if st.hatched else ("Egg", None)
+        return render.pet_home(m.face, m.speech, name, lvl, self.engine.stat_bars(),
+                               len(st.known), self.vitals, self.battery, playing, banner=m.banner)
+
+    def draw(self, name: str = "") -> None:
+        """Put the picture on the screen, unless it's the same as last time (e-ink is slow)."""
+        img = self.render()
+        data = img.tobytes()
+        if data != self.last_image or name:
+            self.display.show(img, name)
+            self.last_image = data
+        self.last_draw = time.monotonic()
+
+    # --- buttons and requests ------------------------------------------------------------
+    def press(self, gesture: str) -> None:
+        """A button press: close a message, drive the menu, or control the music."""
+        if self.final_since or gesture not in GESTURES:
+            return
+        self.last_press = time.monotonic()
+        self.engine.activity(self.clock())
+        try:
+            if self.message:
+                self.message = None
+            elif self.menu.open:
+                {"single": self.menu.down, "double": self.menu.select, "long": self.menu.back}[gesture]()
+            else:
+                self._press_at_home(gesture)
+        except Exception as e:   # MPD not running, etc.: say so instead of crashing
+            traceback.print_exc()              # the details, for journalctl -u pet-screen
+            self.menu.close()
+            self.show_message("Oops", ["*Something went wrong:", str(e)[:80], "journalctl -u pet-screen"])
+
+    def _press_at_home(self, gesture: str) -> None:
+        if gesture == "single":
+            self.player.toggle()
+        elif gesture == "double":
+            self.player.next()
+        else:
+            self.menu.start("Menu", self.tree.root())
+
+    def handle_request(self, text: str) -> None:
+        """From the `pet` command: name the pet, revive it..."""
+        self.engine.request(text, self.clock())
+        self.engine.save()
+
+    # --- time passing ----------------------------------------------------------------------
+    def check_timers(self) -> bool:
+        """The quick timers: menu timeout, sleep timer, a shutdown that didn't happen.
+        Returns True if the screen needs redrawing."""
         mono = time.monotonic()
         if self.final_since:
-            # Still here 90 s after "Goodbye"? Then it didn't happen: unlock the buttons.
-            if mono - self.final_since > 90:
-                self.final_since = None
-                self.show_message("Hmm", ["*That didn't work.", "journalctl -u pet-screen",
-                                          "or try again."])
-            return
+            if mono - self.final_since <= FINAL_SCREEN_TIMEOUT:
+                return False
+            self.final_since = None              # it didn't happen: unlock the buttons
+            self.show_message("Hmm", ["*That didn't work.", "journalctl -u pet-screen", "or try again."])
+            return True
         if self.sleep_at and mono >= self.sleep_at:
             self.sleep_at = None
             self.pause_music()
-        if mono - self.last_press >= config.MENU_TIMEOUT:
+        away_from_home = self.menu.open or self.message or self.view != "pet"
+        if away_from_home and mono - self.last_press >= config.MENU_TIMEOUT:
             self.menu.close()
             self.message = None
             self.view = "pet"
+            return True
+        return False
+
+    def on_tick(self) -> None:
+        """Once a minute: timers, the Pi's health, time passes for the pet, save it."""
+        self.check_timers()
+        if self.final_since:
+            return
         self.refresh_sensors()
-        playing = self.status().state == "play"
         new_programs = self.vitals.new_programs if self.vitals else 0
-        self.engine.tick(self.clock(), playing, new_programs)
+        self.engine.tick(self.clock(), self.music_playing(), new_programs)
         self.engine.save()
 
+    # --- the main loop ---------------------------------------------------------------------
     def run(self) -> None:
+        """Wait for something to happen, react, redraw. Until the service is stopped."""
         listener = events.Listener()
-
-        def listen():
-            while self.running:
-                try:
-                    self.q.put(("socket", listener.receive()))
-                except OSError:          # socket closed: we're shutting down
-                    return
-
-        threading.Thread(target=listen, daemon=True, name="buttons").start()
+        self._start_listening(listener)
         self.player.watch(lambda: self.q.put(("mpd", None)))
         self.on_tick()
         self.draw()
         next_tick = time.monotonic() + config.TICK
-        pending = False
+        pending = False                          # something changed, redraw when allowed
         try:
             while self.running:
-                try:
-                    kind, value = self.q.get(timeout=2.0)
-                except queue.Empty:
-                    kind, value = None, None
-                now_draw = False
-                if kind == "socket":
-                    if value.startswith("cmd:"):
-                        self.handle_request(value[4:])
-                        pending = True
-                    else:
-                        self.press(value)
-                        now_draw = True                    # buttons must feel instant
-                elif kind == "mpd":
-                    pending = True
-                if self.engine.poll():                     # she ran commands!
-                    self.engine.save()
-                    if not self.menu.open and not self.message:
-                        self.view = "pet"                  # let her see it react
-                    pending = True
+                urgent, changed = self._handle_next_event()
+                if self._feed_new_commands():
+                    changed = True
+                if self.check_timers():
+                    changed = True
                 if time.monotonic() >= next_tick:
                     self.on_tick()
                     next_tick = time.monotonic() + config.TICK
-                    pending = True
-                if now_draw or (pending and time.monotonic() - self.last_draw >= config.MIN_REDRAW_GAP):
+                    changed = True
+                pending = pending or changed
+                if urgent or (pending and time.monotonic() - self.last_draw >= config.MIN_REDRAW_GAP):
                     self.draw()
                     pending = False
         finally:
             self.engine.save()
             listener.close()
             self.display.close()
+
+    def _start_listening(self, listener: "events.Listener") -> None:
+        """Button presses and `pet` requests arrive on a socket: a thread puts them in the queue."""
+        def listen():
+            while self.running:
+                try:
+                    self.q.put(("socket", listener.receive()))
+                except OSError:
+                    if not self.running:
+                        return               # socket closed: we're shutting down
+                    time.sleep(1)            # a hiccup: keep listening, never go deaf
+        threading.Thread(target=listen, daemon=True, name="buttons").start()
+
+    def _handle_next_event(self) -> tuple:
+        """Wait up to 2 s for an event and handle it. Returns (redraw now?, something changed?)."""
+        try:
+            kind, value = self.q.get(timeout=2.0)
+        except queue.Empty:
+            return False, False
+        if kind == "socket" and value.startswith("cmd:"):
+            self.handle_request(value[4:])
+            return False, True
+        if kind == "socket":
+            self.press(value)
+            return True, True                    # buttons must feel instant
+        return False, True                       # MPD: new song, paused, volume...
+
+    def _on_wifi(self) -> bool:
+        """Is the Pi on Wi-Fi right now? (Asked only while it's an egg.)"""
+        try:
+            self.addresses = self.sys.addresses()
+        except Exception:
+            self.addresses = []
+        return mood.wifi_address(self.addresses) is not None
+
+    def _feed_new_commands(self) -> bool:
+        """She ran commands? Feed them to the pet, and let her see it react."""
+        if not self.engine.poll(on_wifi=self._on_wifi):
+            return False
+        self.engine.save()
+        if not self.menu.open and not self.message:
+            self.view = "pet"
+        return True

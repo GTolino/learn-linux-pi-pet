@@ -19,10 +19,13 @@ M4A all work. Folders inside it are fine (`~/Music/Artist/Album/song.mp3`).
 
 New songs show up by themselves (or: hold the button → **System › Rescan music folder**).
 The song name and artist come from **tags** stored inside the file.
+A song without tags still plays: the screen shows its file name, and in the
+**Library** it's under **Unknown artist** (at the end of the list).
 
 ## The button
 
-On the pet screen: **tap** = play / pause, **double tap** = next song.
+On the pet screen: **tap** = play / pause, **double tap** = next song (or start the
+music, if it's stopped).
 Hold → **Library** to pick an artist or album, or **Shuffle everything**.
 **Playback ›** has shuffle, repeat, volume and a sleep timer.
 **Now playing** shows the big music screen:
@@ -35,7 +38,8 @@ Hold → **Library** to pick an artist or album, or **Shuffle everything**.
 mpc                    # what's playing
 mpc toggle             # play / pause
 mpc next               # next song
-mpc volume 60
+mpc volume 60          # set the volume (0-100)
+mpc volume +10         # louder;  mpc volume -10  quieter
 mpc ls                 # what's in ~/Music
 mpc search any daft    # find songs
 mpc clear; mpc add / ; mpc shuffle; mpc play    # everything, shuffled

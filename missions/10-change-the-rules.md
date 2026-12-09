@@ -33,13 +33,23 @@ The bottom two lines always show the shortcuts. `^` means Ctrl, so `^X` is Ctrl+
 The file is written in **TOML**, a simple settings format:
 
 ```toml
-[food]                       # a [section]: everything below is about food
+[stats.food]                 # a [section]: everything below is about the food stat
 max = 100                    # name = value
 decay_per_hour = 4           # full -> empty in about a day
+
+[gains.new_command]          # what a command it has never tasted gives it
+food = 10
+fun = 5
+xp = 10
 ```
 
 `#` starts a **comment**: an explanation for people, which the program skips.
 Every setting in this file has a comment saying what it does. Read them!
+
+The file has two big parts:
+- **`[stats.…]`**: the bars on the screen (food, fun), how full they start and how fast they go down.
+- **`[gains.…]`**: everything that can happen to the pet, and how much each one gives.
+  A minus takes some away: `fun = -5`.
 
 ## Change something
 
@@ -47,9 +57,10 @@ Pick one and change the number:
 
 | Setting | In | What changes |
 |---|---|---|
-| `decay_per_hour` | `[food]` | how fast it gets hungry |
-| `new_command` | `[food]` | how big a meal a brand-new command is |
-| `bored_after_music_minutes` | `[fun]` | how long it puts up with music while you don't type anything |
+| `decay_per_hour` | `[stats.food]` | how fast it gets hungry |
+| `food` | `[gains.new_command]` | how big a meal a brand-new command is |
+| `fun` | `[gains.music_per_hour]` | how much it enjoys music |
+| `bored_after_minutes` | `[music]` | how long it puts up with music while you don't type anything |
 | `night_start` / `night_end` | `[sleep]` | its bedtime (24-hour clock) |
 | `starving_hours` | `[faint]` | how long it can go hungry before it faints |
 
@@ -61,7 +72,34 @@ journalctl -u pet-screen -n 10
 ```
 
 If the pet doesn't come back, the journal ([Mission 09](09-services.md)) says why.
-Usually it's a typo: a missing `=`, or a letter where a number should be.
+Usually it's a typo: a missing `=`, or a letter where a number should be. The
+message says where: a line number (`Invalid value (at line 14, column 18)`), or the
+section and the setting (`rules.toml: [stats.food] decay_per_hour must be a number, not 'four'`).
+
+## Give it a new stat
+
+Your pet can have more than food and fun. Copy the `[stats.fun]` section and give
+it a new name:
+
+```toml
+[stats.energy]
+label = "NRG"                # short: it has to fit on the screen
+max = 100
+start = 80
+decay_per_hour = 2
+```
+
+Then say what fills it up: add a line to one of the `[gains.…]` sections that are
+already there (a section can only appear once in the file):
+
+```toml
+[gains.known_command]
+food = 1
+energy = 1                   # new line: every command gives it a bit of energy
+```
+
+Restart the screen: a third bar appears on the home screen, and `pet` shows it too.
+Your pet keeps everything else it knows; the new stat starts at `start`.
 
 ## Teach it new commands
 
