@@ -117,11 +117,12 @@ hardware sits behind small adapters that each have a fake twin for laptops and t
    │     state.py    PetState: what state.json holds; upgrades and checks old/hand-edited brains
    │     model.py    life: eat, tick, levels, faint, revive (clock passed in: testable)
    │     achievements.py  the badges, one line each
+   │     missions.py which mission she's on, from missions.toml + what the pet knows (nothing saved)
    │     mood.py     face + speech from state and vitals
    │     faces.py    the faces          rules.toml / curriculum.toml   the numbers and cravings
    │     rescue.py   builds the faint puzzle in ~/.pet
    │     sources.py  commands.log reader, Pi vitals from /proc, /sys, vcgencmd
-   │     engine.py   glue: owns state.json, the only writer
+   │     engine.py   glue: owns state.json, the only writer; says "Mission NN done!" when one is
    │
    └── adapters:  events.py (socket) · pisugar.py (TCP 8423) · config.py (all paths and numbers)
 ```

@@ -4,6 +4,8 @@ There's an egg on the screen. Something is inside, and it's waiting for you.
 This page gets you from the box to a hatched pet in about 15 minutes.
 It hatches once it's on your Wi-Fi.
 
+(There's a printed version of this page in the box: [print/hatch-day.pdf](print/hatch-day.pdf).)
+
 **You need:** the Pi, the **Ethernet cable** from the box, your home **router**
 (the box your Wi-Fi comes from), a **laptop** at home, and the **card** with your
 username and password.
@@ -77,6 +79,9 @@ Within a minute the egg notices:
 
 ![](img/22b-egg-wifi.png)
 
+(If the Wi-Fi was quick, it may hatch the moment you leave raspi-config: leaving it
+counts as a command. Then step 6 is already done. Just type `hostname -I` anyway.)
+
 ## 6. Hatch it
 
 Type any command. This one shows the Pi's addresses: one for the cable, one for Wi-Fi.
@@ -101,7 +106,15 @@ Type `exit` to leave the Pi, unplug the cable, and wait half a minute. Hold the
 PiSugar button to open the menu → **System** → **IP address**. It shows the
 `ssh` line for Wi-Fi. Use that one from now on.
 
-You did it. Next: [Mission 01](../missions/01-say-hi.md), and read
+You did it! Now ask the pet what's next:
+
+```bash
+pet mission
+```
+
+It lists the missions, the little adventures that teach you Linux, and shows
+which one you're on: **Mission 01** to start with. To read it on the Pi:
+`less ~/pi-pet/missions/01-say-hi.md` (arrows to scroll, `q` to leave). Read
 [03 Meet your pet](03-meet-your-pet.md) to learn what it likes to eat.
 
 > **Good to know:** one day `ssh` may stop working "for no reason", with an error like
@@ -110,6 +123,25 @@ You did it. Next: [Mission 01](../missions/01-say-hi.md), and read
 > **System** → **Network** shows the Pi's Wi-Fi address now: use that one. To make the
 > address stay the same for good, do [Mission 15](../missions/15-a-fixed-address.md)
 > when you feel ready.
+
+## 8. Meet GitHub (optional, 10 minutes)
+
+**GitHub** is a website where people keep code and work on it together. Your pet's
+whole code lives there, with every mission. It's public: anyone can read it,
+including you, right now, from your phone or laptop:
+
+**[github.com/GTolino/learn-linux-pi-pet](https://github.com/GTolino/learn-linux-pi-pet)**
+→ open the `missions` folder. They look nicer there than on the Pi.
+
+Later you'll change the pet's code and share your changes there (Missions 12 and 13).
+For that you need your own account. You can make one now:
+
+1. Sign up for free on [github.com](https://github.com). Pick a username you'll be
+   happy to keep.
+2. Keep your email private: click your picture (top right) → **Settings** →
+   **Emails** → tick **Keep my email addresses private**.
+3. Send your username to the person who gave you the Pi. They'll invite you to the
+   pet's project, so you can work on it together later.
 
 ## If something doesn't work
 

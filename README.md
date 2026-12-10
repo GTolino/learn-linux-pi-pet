@@ -37,23 +37,24 @@ Then keep reading the docs and doing missions in any order you like.
 | [05 Getting in](docs/05-getting-in.md) | The desktop, SSH from a laptop, the cable |
 | [06 Recovery](docs/06-recovery.md) | When something doesn't work |
 | [07 How it works](docs/07-how-it-works.md) | The code, the services, how the pet hears you |
+| [Handbook](docs/handbook.md) | The reference: every program, file, rule, lesson and command, in one place |
 
 | Missions | You learn |
 |---|---|
-| [01 Say hi](missions/01-say-hi.md) | The terminal, `pet`, keyboard superpowers, exit codes |
-| [02 Feed it](missions/02-feed-it.md) | Moving around: `pwd`, `ls`, `cd`, `cat`, `man` |
-| [03 Find its brain](missions/03-find-its-brain.md) | Hidden files, `tail -f`, JSON |
-| [04 Pipes](missions/04-pipes.md) | `\|`, `>`, `grep`, `sort`, `wc` |
-| [05 Install new programs](missions/05-install-programs.md) | `apt`, `sudo`, being careful as root |
-| [06 Your first script](missions/06-first-script.md) | Scripts, permissions, `chmod`, variables, loops |
-| [07 DJ from the terminal](missions/07-dj.md) | `mpc`, services that run as you |
-| [08 Pi doctor](missions/08-pi-doctor.md) | `htop`, processes, temperature, `kill` |
-| [09 Services](missions/09-services.md) | `systemctl`, `journalctl`, your own timer |
-| [10 Change the rules](missions/10-change-the-rules.md) | Editing config files with `nano` |
-| [11 Draw a face](missions/11-draw-a-face.md) | Python, your first code change |
-| [12 Git](missions/12-git.md) | Saving your work with git, your own repo on GitHub |
-| [13 Teamwork on GitHub](missions/13-teamwork.md) | Branches, pull requests, issues, reviews and comments |
-| [14 Your network](missions/14-your-network.md) | IP addresses, `ping`, `ip`, `ss` |
+| [01 Say hi](missions/01-say-hi.md) | The terminal, `pet`, options and arguments, `--help`, keyboard superpowers, exit codes |
+| [02 Feed it](missions/02-feed-it.md) | The file tree, paths: `pwd`, `ls`, `cd`, `cat`, `man`; your own files: `nano`, `cp`, `mv`, `rm`, wildcards `*` |
+| [03 Find its brain](missions/03-find-its-brain.md) | Hidden files, `file`, `head`, `tail -f`, `less`, JSON, Unix time |
+| [04 Pipes](missions/04-pipes.md) | `\|`, `>`, `>>`, stderr and `/dev/null`, `grep`, `sort`, `uniq`, `wc`, `find`, `grep -r` |
+| [05 Install new programs](missions/05-install-programs.md) | Users and groups, `id`, `sudo` and root, `apt`, being careful |
+| [06 Your first script](missions/06-first-script.md) | Scripts, permissions and owners, `chmod`, variables, loops, `if`, PATH |
+| [07 DJ from the terminal](missions/07-dj.md) | `mpc`, playlists, clients and servers, ports |
+| [08 Pi doctor](missions/08-pi-doctor.md) | Processes, `htop`, `kill`, signals, Ctrl+Z / `fg`, temperature, `df` / `du` |
+| [09 Services](missions/09-services.md) | The boot, systemd, system and user services, `systemctl`, `journalctl`, your own timer, cron |
+| [10 Change the rules](missions/10-change-the-rules.md) | Config files, TOML, backups and `diff`, `~/.bashrc`, `alias`, `source`, your prompt |
+| [11 Draw a face](missions/11-draw-a-face.md) | Python, your first code change, tests, reading a traceback |
+| [12 Git](missions/12-git.md) | Git on your own: commits, `diff`, `log`, time travel, `.gitignore` |
+| [13 Teamwork on GitHub](missions/13-teamwork.md) | GitHub: push and pull, branches, pull requests, issues, reviews and comments |
+| [14 Your network](missions/14-your-network.md) | IP addresses, `ping`, `ip`, `ss`, DNS; SSH explained: fingerprints, keys, `scp` |
 | [15 A fixed address](missions/15-a-fixed-address.md) | DHCP, MAC addresses, your router (advanced) |
 
 ## Privacy: what the pet sees

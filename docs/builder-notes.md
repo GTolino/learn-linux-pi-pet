@@ -8,7 +8,7 @@ wrapping it up.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install pillow python-mpd2
-.venv/bin/python -m unittest discover -s tests -t .    # 96 tests
+.venv/bin/python -m unittest discover -s tests -t .    # 114 tests
 .venv/bin/python -m tests.test_usability               # prints every screen → button → result
 .venv/bin/python -m pipet preview preview/              # every screen as PNG
 ```
@@ -46,9 +46,8 @@ files (the Pi uses DejaVu; a Mac falls back to Arial).
    sudo reboot
    ```
    Clone into **her** home as her user, so she owns the repo and can commit.
-   The repo is private, so cloning on the Pi needs a GitHub login. Without one,
-   copy the folder from your laptop instead (keep the hidden `.git` folder):
-   `rsync -av --exclude .DS_Store --exclude __pycache__ pi-pet/ herusername@pi-pet.local:~/pi-pet/`
+   (Or copy the folder from your laptop instead, keeping the hidden `.git` folder:
+   `rsync -av --exclude .DS_Store --exclude __pycache__ pi-pet/ herusername@pi-pet.local:~/pi-pet/`)
    Each step can be re-run alone, e.g. `sudo ./scripts/provision.sh 30`.
 
 | Step | Does |
@@ -116,7 +115,8 @@ files (the Pi uses DejaVu; a Mac falls back to Arial).
 
 ## The shared GitHub repo
 
-The code lives at `github.com/GTolino/learn-linux-pi-pet` (private). Missions
+The code lives at `github.com/GTolino/learn-linux-pi-pet` (public: she can read the
+missions there from hatch day on). Missions
 [12](../missions/12-git.md) and [13](../missions/13-teamwork.md) teach her to work on
 it with you through pull requests. Before she gets there:
 
@@ -127,8 +127,8 @@ it with you through pull requests. Before she gets there:
       commits** on, so `git branch -d` works after a merge, as Mission 13 says.
       (Squash merges make it refuse.)
 
-Free private repos can't enforce branch protection, so "never commit straight to
-`main`" is a team rule, not a lock. The templates in `.github/` give every pull request
+"Never commit straight to `main`" is a team rule. Now that the repo is public, GitHub can
+also enforce it: **Settings → Rules → Rulesets**, target `main`, *Require a pull request*. The templates in `.github/` give every pull request
 and issue the questions to answer (what, why, how it was tested).
 
 ## Updating it later, and starting over
@@ -138,7 +138,7 @@ On the Pi, as her user (not with `sudo`):
 | | |
 |---|---|
 | `./scripts/update.sh` | `git pull` of `main` + restart, safely: refuses if there are uncommitted changes or she's on a branch; fast-forward only; renders every screen with the new code before touching the real one; backs up `state.json` (keeps the last 10 in `~/.local/state/pet/backups/`); installs a changed service file or shell hook; restarts and watches for 15 s. If the preview or the restart fails, it resets to the old commit and restores the brain. |
-| `./scripts/link-github.sh` | Connects `~/pi-pet` to GitHub with a read-only deploy key, so `update.sh` works before she has an account. Run, add the printed key on GitHub, run again. |
+| `./scripts/link-github.sh` | Connects `~/pi-pet` to GitHub with a read-only deploy key, so `update.sh` works before she has an account. Run, add the printed key on GitHub, run again. (A public repo could also be read over `https://` without a key; the key keeps working either way.) |
 | `./scripts/faint-test.sh` | Makes the pet faint now, to test the rescue puzzle. Backs it up first and prints the line that undoes it. Refuses an egg (it can't starve). |
 | `./scripts/reset-pet.sh` | A new pet. Stops the screen (the only writer), moves `state.json` to `backups/`, removes the rescue puzzle, starts the screen. `--list` / `--restore FILE` bring an old pet back. **`--gift`** is for you only, the last thing before wrapping: see below. |
 
@@ -155,7 +155,7 @@ fixes the Mac settings an `rsync` copy brings along, and makes `main` follow `or
 From then on, `./scripts/update.sh` works. `--gift` keeps the key.
 
 **When she has her own account:** invite her (*Settings → Collaborators*). Mission 13,
-step 1, switches her copy to her own `gh` login. Then you can delete the deploy key on
+step 2, switches her copy to her own `gh` login. Then you can delete the deploy key on
 GitHub.
 
 ## Before wrapping it
@@ -189,8 +189,11 @@ once the cable is gone).
    then deletes the pet, every backup, the command log, the shell history and every
    saved Wi-Fi network. Then it draws the egg and powers off. Your SSH connection
    drops: that's expected. The e-ink keeps showing the egg in the box.
-5. Write her username and the temporary password on the card, with "start at
-   docs/hatch-day.md" (or print that page).
+5. **Print [`docs/print/hatch-day.pdf`](print/hatch-day.pdf)** (A4, both sides) and put it
+   in the box. Write her username and the password in the boxes on the front by hand:
+   they're never in the repo. The front is hatch day; the back is where it all goes.
+   To change it, edit `docs/print/hatch-day.html` and export it again (the command is
+   at the top of that file).
 
 ## Design notes
 
