@@ -1,7 +1,9 @@
 # Mission 12 · Git
 
-**Goal:** save versions of your work with git, so you can always go back, and keep
-a copy safe on GitHub.
+**Goal:** save versions of your work with git, so you can always go back. (Putting it
+online on GitHub is [Mission 13](13-teamwork.md).)
+
+**You'll need:** [Mission 06](06-first-script.md) (your scripts in `~/bin`).
 
 Ever had files called `essay-final.docx`, `essay-final-2.docx`,
 `essay-REALLY-final.docx`? **git** fixes that. It takes snapshots of a folder, and
@@ -12,7 +14,6 @@ any two, go back to any of them, and share them.
 |---|---|
 | **repository** (repo) | a folder that git looks after, with all its history |
 | **commit** | one saved snapshot, with a message saying what changed |
-| **remote** | another copy of the repository, somewhere else (like on GitHub) |
 | **GitHub** | a website that keeps repositories online, so you can share them and work on them together |
 
 ## Before you start: a GitHub account
@@ -139,79 +140,6 @@ A file called `.gitignore` lists names git should ignore: passwords, huge files,
 things programs create by themselves. The pet has one: `cat ~/pi-pet/.gitignore`.
 Never commit passwords or anything private.
 
-## Put it on GitHub
-
-Your history is safe from mistakes now, but not from a broken SD card. Put a copy
-on GitHub.
-
-**1. Let the Pi log in to GitHub (once).** GitHub doesn't accept your password
-from git. Its own tool, `gh`, sets up a safe key for you:
-
-```bash
-sudo apt install gh
-gh auth login
-```
-
-It asks a few questions. Pick these with the arrow keys and Enter:
-
-| Question | Answer |
-|---|---|
-| What account? | **GitHub.com** |
-| Preferred protocol? | **HTTPS** |
-| Authenticate Git with your GitHub credentials? | **Yes** |
-| How would you like to authenticate? | **Login with a web browser** |
-
-It shows a code like `ABCD-1234`. On any computer or phone, open
-[github.com/login/device](https://github.com/login/device), type the code and
-allow it. (If the Pi's browser doesn't open by itself, that's fine.) Check it
-worked: `gh auth status`.
-
-**2. Make an empty repository on GitHub.** On github.com, click **+** (top right)
-→ **New repository**:
-- Name: `my-scripts`
-- **Private** (only you can see it)
-- Leave **Add a README** *unticked*. It has to be empty, because your Pi already has
-  the history, and GitHub's first commit would get in the way.
-
-Click **Create repository**. GitHub shows its address, ending in `.git`.
-
-**3. Connect them: add a remote.**
-
-```bash
-cd ~/bin
-git remote add origin https://github.com/YOURNAME/my-scripts.git
-git remote -v
-```
-
-A **remote** is another copy of the repository. `origin` is the nickname everybody
-uses for the main copy online. `git remote -v` lists your remotes.
-
-**4. Push: upload your commits.**
-
-```bash
-git push -u origin main
-```
-
-`push` sends your commits to `origin`. `-u` makes git remember that your `main`
-goes to `origin`'s `main`, so next time a plain `git push` is enough.
-
-Refresh the page on GitHub: your scripts are there! Click the clock icon
-(**commits**) to see your history online.
-
-## Pull: the other direction
-
-Change a file on GitHub's website: open it, click the pencil, change a line, then
-**Commit changes**. Now GitHub has a commit your Pi doesn't. Get it:
-
-```bash
-git pull
-git log --oneline     # the commit you made on the website is here now
-```
-
-`pull` downloads the new commits and updates your files.
-
-**The habit:** `git pull` before you start, `git push` when you stop.
-
 ## Cheat sheet
 
 | Command | Does |
@@ -222,10 +150,17 @@ git log --oneline     # the commit you made on the website is here now
 | `git commit -m "..."` | save a snapshot |
 | `git log --oneline` | the history |
 | `git restore FILE` | throw away changes since the last commit |
-| `git push` / `git pull` | upload / download commits |
+| `git show HASH` | what one commit changed |
 
-Next: work on the pet's code **together** with someone else, in
+Your history is safe from mistakes now, but not from a broken SD card. Next: put a copy
+on GitHub, and work on the pet's code **together** with someone else, in
 [Mission 13](13-teamwork.md).
 
-**You learned:** repositories, commits, staging, `status`, `diff`, `log`, `restore`,
-`.gitignore`, remotes, `push`, `pull`, GitHub.
+**You learned:** repositories, commits, staging, `status`, `diff`, `log`, `show`,
+`restore`, time travel, good commit messages, `.gitignore`.
+
+**Go further:** Software Carpentry,
+[Version Control with Git](https://swcarpentry.github.io/git-novice/), episodes 1 to 6
+(from "Automated Version Control" to "Ignoring Things"). And MIT's Missing Semester,
+[Version Control (Git)](https://missing.csail.mit.edu/2020/version-control/), which shows
+how git works inside.

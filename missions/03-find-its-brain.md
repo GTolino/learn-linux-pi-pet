@@ -1,6 +1,9 @@
 # Mission 03 · Find its brain
 
-**Goal:** find where the pet keeps its memories, and watch it eat in real time.
+**Goal:** find where the pet keeps its memories, read files without opening them in an
+editor, and watch it eat in real time.
+
+**You'll need:** [Mission 02](02-feed-it.md).
 
 ## Hidden files
 
@@ -28,16 +31,25 @@ Go in:
 ```bash
 cd .local/state/pet   # three folders down in one go
 ls -l
+file *                # "what kind of file is each one?"
 ```
+
+`file` looks *inside* a file to tell you what it is (text, JSON, a picture, a program),
+whatever its name says. On Linux the `.txt` or `.json` at the end of a name is only a
+hint for people.
 
 ## Two files
 
-**`commands.log`** is what the pet heard. Show the last lines with `tail`:
+**`commands.log`** is what the pet heard. Show the first and the last lines:
 
 ```bash
-tail commands.log     # the last 10 lines
-tail -n 3 commands.log   # only the last 3 (-n = "number of lines")
+head commands.log        # the first 10 lines: the oldest
+tail commands.log        # the last 10 lines: the newest
+tail -n 3 commands.log   # only the last 3 (-n = "number of lines"; head has it too)
 ```
+
+`head` and `tail` are how you peek at long files, like logs, without printing all of
+them.
 
 Each line has four parts, separated by **tabs**:
 
@@ -48,7 +60,7 @@ Each line has four parts, separated by **tabs**:
 | Part | Means |
 |---|---|
 | `1796508191` | **when**, in **Unix time**: seconds since 1 January 1970. Computers count time like this because it's just one number |
-| `0` | the **exit code** ([Mission 01](01-say-hi.md)): 0 = worked |
+| `0` | the **exit code** ([Mission 01](01-say-hi.md)): 0 = worked, 127 = command not found, 130 = you stopped it with Ctrl+C |
 | `p` | flags: `p` = used a pipe, `r` = a redirect ([Mission 04](04-pipes.md)), `s` = sudo ([Mission 05](05-install-programs.md)). Empty when there's none |
 | `ls grep` | the names of the commands. Only the names: never what you typed after them, so your messages and passwords stay private |
 
@@ -58,17 +70,24 @@ Each line has four parts, separated by **tabs**:
 cat state.json
 ```
 
+It's long: scroll up to see the top (mouse wheel, or **Shift+PgUp**), or read it page by
+page with `less state.json` (Space for the next page, **q** to quit).
+
 It's written in **JSON**, a very common way of storing data as text. `{ }` holds
 named values (`"name": "Mochi"`), and they can go inside each other
 (`"stats": {"food": 63.2, "fun": 51.0}`). `[ ]` holds lists (`"active_days": ["2026-12-24", ...]`).
-Can you find its name? Its food? The commands it knows?
+Can you find its name? Its food? The commands it knows? (That's `known`. `recent` is only
+what you typed lately.)
 
-Only the pet's screen program writes this file, about once a minute. (Editing it by
-hand while the screen is running doesn't work: the screen writes over it.)
+**Look, don't touch.** Only the pet's screen program writes this file: after every
+command, and once a minute. Editing it by hand doesn't work (the screen writes over it),
+and a broken brain means the pet starts again as an egg. Don't delete `commands.log`
+either: you'll need its history in Mission 04.
 
 ## Watch it eat, live
 
-Open **two** terminals side by side. In the first one:
+Open **two** terminals side by side (from a laptop: open a second window and `ssh` in
+again). In the first one:
 
 ```bash
 tail -f ~/.local/state/pet/commands.log
@@ -78,8 +97,9 @@ tail -f ~/.local/state/pet/commands.log
 and shows every new line as it arrives.
 
 In the second terminal, run some commands. Each one appears in the first terminal
-as soon as you press Enter. When you're done, go back to the first one and press
-**Ctrl+C** to stop `tail -f`.
+as soon as it finishes. (The same command twice in a row only shows once.) When you're
+done, go back to the first one and press **Ctrl+C** to stop `tail -f`. Its line in the
+log ends with exit code **130**: "stopped with Ctrl+C".
 
 ## Challenges
 
@@ -94,5 +114,8 @@ as soon as you press Enter. When you're done, go back to the first one and press
   `less` shows a long file one page at a time. Use the same keys as `man`, and **q** to quit.
   The lines starting with `#` explain what it does.
 
-**You learned:** hidden files, `ls -a`, `.` and `..`, `tail`, `tail -f`, `less`,
-JSON, Unix time.
+**You learned:** hidden files, `ls -a`, `.` and `..`, `file`, `head`, `tail`, `tail -f`,
+`less`, JSON, Unix time, exit code 130.
+
+**Go further:** Shotts, [*The Linux Command Line*](https://linuxcommand.org/tlcl.php)
+(free book), chapter 3, "Exploring the System" (`ls`, `file`, `less`).

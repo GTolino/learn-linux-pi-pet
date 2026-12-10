@@ -1,7 +1,11 @@
 # Mission 14 · Your network
 
-**Goal:** understand how your Pi talks to other computers. Only explore networks you
-own or have permission to look at, like your home network.
+**Goal:** understand how your Pi talks to other computers, and how SSH, the way you've
+been getting in since hatch day, really works. Only explore networks you own or have
+permission to look at, like your home network.
+
+**You'll need:** [Mission 04](04-pipes.md) (pipes), [Mission 07](07-dj.md) (servers and
+ports).
 
 ## Addresses
 
@@ -96,6 +100,84 @@ draws it: **HTML**, the language of web pages. `-s` is "silent" (no progress bar
 
 Try `curl wttr.in`: the weather, for the terminal!
 
+## SSH, explained
+
+You've typed `ssh yourname@...` since hatch day. Here's what it does. **SSH** ("secure
+shell") gives you a terminal on another computer, over the network, with everything
+**encrypted**: anyone watching the Wi-Fi sees only scrambled bytes, not your commands or
+your password. On the Pi, the server `sshd` waits on port 22 (you saw it in `ss`).
+
+**The fingerprint question.** The very first time, SSH asked:
+
+```
+The authenticity of host '192.168.1.42' can't be established.
+ED25519 key fingerprint is SHA256:Yx3...
+Are you sure you want to continue connecting (yes/no)?
+```
+
+Every SSH server has its own key, and the **fingerprint** is a short summary of it, like
+an ID card. When you typed `yes`, your laptop saved it in a file called `known_hosts`.
+From then on, it checks the ID every time: if a different computer ever answers at that
+address, SSH refuses and shows a big warning. (That's the *REMOTE HOST IDENTIFICATION
+HAS CHANGED* message from [Mission 15](15-a-fixed-address.md).)
+
+### A key instead of a password
+
+Typing the password every time is slow, and a password can be guessed. A **key pair**
+is better: two matching files. The **private key** stays on your laptop, always. The
+**public key** goes on the Pi. When you connect, the laptop proves it has the private
+key without ever sending it.
+
+**1. Make the pair, on your laptop** (Windows PowerShell or Mac Terminal, not on the Pi):
+
+```bash
+ssh-keygen -t ed25519
+```
+
+Press Enter for the place it suggests. It asks for a **passphrase**: a password that
+protects the private key if someone ever gets your laptop. Recommended, but empty is
+allowed. It makes two files in the `.ssh` folder of your laptop's home:
+`id_ed25519` (private: **never** share or copy it anywhere) and `id_ed25519.pub`
+(public: fine to share).
+
+**2. Give the public key to the Pi.** Still on the laptop. On a **Mac**:
+
+```bash
+ssh-copy-id yourname@pi-pet.local
+```
+
+On **Windows** (PowerShell), which doesn't have `ssh-copy-id`:
+
+```powershell
+type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh yourname@pi-pet.local "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
+```
+
+It asks for your Pi password one last time.
+
+**3. Try it:** `ssh yourname@pi-pet.local`. No password! (Or just the passphrase, if you
+set one.) On the Pi, look at what happened:
+
+```bash
+ls -l ~/.ssh
+cat ~/.ssh/authorized_keys     # your laptop's public key: one long line
+```
+
+`authorized_keys` is the list of keys allowed to log in as you. Delete a line and that
+laptop needs the password again. You'll also see `pi-pet-deploy` there: that's the key
+the Pi uses to download new versions of the pet from GitHub. Leave it alone.
+
+### Copy files over SSH: scp
+
+`scp` is `cp` across the network ([Mission 02](02-feed-it.md)). From the laptop:
+
+```bash
+scp song.mp3 yourname@pi-pet.local:Music/          # laptop → Pi's ~/Music
+scp yourname@pi-pet.local:pi-diary.txt .           # Pi → this folder on the laptop
+```
+
+The `:` separates the computer from the path on it. Then on the Pi, `mpc update`, and the
+song is in your library.
+
 ## Challenges
 
 - From your laptop, `ping pi-pet.local`. Is the IP the same as `hostname -I` on the Pi?
@@ -107,7 +189,15 @@ Try `curl wttr.in`: the weather, for the terminal!
 - Open `http://pi-pet.local:8421` in a browser on your laptop. Which port is that?
 
 **You learned:** IP addresses, interfaces, routes, the router, DNS, ports, `ping`,
-`ip`, `ss`, `curl`.
+`ip`, `ss`, `curl`, SSH, fingerprints and `known_hosts`, key pairs, `ssh-keygen`,
+`authorized_keys`, `scp`.
+
+**Go further:** MIT's Missing Semester,
+[Command-line Environment](https://missing.csail.mit.edu/2020/command-line/), the "Remote
+Machines" part (SSH, keys, copying files). Then
+[OverTheWire Bandit](https://overthewire.org/wargames/bandit/): a free game played over
+SSH, level by level, using everything from Missions 02 to 04. It's the best next step
+after the missions.
 
 Next, when you feel ready: [Mission 15](15-a-fixed-address.md), why the Pi's address
 can change, and how to make it stay the same.

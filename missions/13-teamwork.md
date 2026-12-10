@@ -1,13 +1,15 @@
 # Mission 13 · Teamwork on GitHub
 
-**Goal:** work on the pet's code together with someone else: branches, pull
-requests, issues, reviews and comments. Do [Mission 12](12-git.md) first.
+**Goal:** put your work on GitHub, then work on the pet's code together with someone
+else: remotes, push and pull, branches, pull requests, issues, reviews and comments.
+
+**You'll need:** [Mission 12](12-git.md) (commits), [Mission 11](11-draw-a-face.md) (your face).
 
 The pet's code has a home on GitHub:
 **[github.com/GTolino/learn-linux-pi-pet](https://github.com/GTolino/learn-linux-pi-pet)**.
-It's **private**: only people who are invited can see it. The person who gave you this
-Pi will invite you. You'll get an email and a notification on GitHub: click
-**Accept invitation**.
+It's **public**: anyone can read it. To change it, you need to be invited. The person
+who gave you this Pi will invite you. You'll get an email and a notification on
+GitHub: click **Accept invitation**.
 
 From then on, you both work on the pet. Every change gets read by the other person
 before it goes in. That's exactly how software teams and open-source projects work,
@@ -34,7 +36,81 @@ There are two kinds of change:
 - a **fix**: something broken that you repair. It usually starts with an **issue**
   (a bug report). Branch name: `fix/...`
 
-## 1. Use your own GitHub account (once)
+## 1. Your own repository on GitHub
+
+Your scripts from [Mission 12](12-git.md) are safe from mistakes, but not from a broken
+SD card. Put a copy on GitHub. This is also how the Pi learns to log in as you, which
+you need for everything after it.
+
+**a. Let the Pi log in to GitHub (once).** GitHub doesn't accept your password
+from git. Its own tool, `gh`, sets up a safe key for you:
+
+```bash
+sudo apt install gh
+gh auth login
+```
+
+It asks a few questions. Pick these with the arrow keys and Enter:
+
+| Question | Answer |
+|---|---|
+| What account? | **GitHub.com** |
+| Preferred protocol? | **HTTPS** |
+| Authenticate Git with your GitHub credentials? | **Yes** |
+| How would you like to authenticate? | **Login with a web browser** |
+
+It shows a code like `ABCD-1234`. On any computer or phone, open
+[github.com/login/device](https://github.com/login/device), type the code and
+allow it. (If the Pi's browser doesn't open by itself, that's fine.) Check it
+worked: `gh auth status`.
+
+**b. Make an empty repository on GitHub.** On github.com, click **+** (top right)
+→ **New repository**:
+- Name: `my-scripts`
+- **Private** (only you can see it)
+- Leave **Add a README** *unticked*. It has to be empty, because your Pi already has
+  the history, and GitHub's first commit would get in the way.
+
+Click **Create repository**. GitHub shows its address, ending in `.git`.
+
+**c. Connect them: add a remote.**
+
+```bash
+cd ~/bin
+git remote add origin https://github.com/YOURNAME/my-scripts.git
+git remote -v
+```
+
+A **remote** is another copy of the repository. `origin` is the nickname everybody
+uses for the main copy online. `git remote -v` lists your remotes.
+
+**d. Push: upload your commits.**
+
+```bash
+git push -u origin main
+```
+
+`push` sends your commits to `origin`. `-u` makes git remember that your `main`
+goes to `origin`'s `main`, so next time a plain `git push` is enough.
+
+Refresh the page on GitHub: your scripts are there! Click the clock icon
+(**commits**) to see your history online.
+
+### Pull: the other direction
+
+Change a file on GitHub's website: open it, click the pencil, change a line, then
+**Commit changes**. Now GitHub has a commit your Pi doesn't. Get it:
+
+```bash
+git pull
+git log --oneline     # the commit you made on the website is here now
+```
+
+`pull` downloads the new commits and updates your files.
+
+**The habit:** `git pull` before you start, `git push` when you stop.
+
+## 2. Use your own GitHub account on the pet (once)
 
 Your `~/pi-pet` is already connected to GitHub, but **read-only**: it has a key that
 can download new versions of the pet (`./scripts/update.sh`) and nothing else. To share
@@ -44,7 +120,7 @@ your own changes, git has to use **your** account:
    (Mission 12), and send your username to whoever gave you the Pi. They add you to
    the project (on GitHub: *Settings → Collaborators*). You get an email invitation:
    accept it.
-2. Let the Pi log in as you, if you haven't already: `gh auth login` (Mission 12).
+2. Let the Pi log in as you, if you haven't already: `gh auth login` (step 1).
 3. Switch your copy to your login:
 
 ```bash
@@ -72,7 +148,7 @@ git status
 Changed files from Missions [10](10-change-the-rules.md) and
 [11](11-draw-a-face.md) show up as `modified`. That's fine: you're about to share one.
 
-## 2. A new feature: your face
+## 3. A new feature: your face
 
 Share the face you drew in Mission 11. First, a branch:
 
@@ -115,7 +191,7 @@ git push -u origin feature/my-happy-face
 The push sends your branch to GitHub. At the end git prints a link like
 `Create a pull request for 'feature/my-happy-face' on GitHub by visiting: https://...`
 
-## 3. Open the pull request
+## 4. Open the pull request
 
 Open that link (or go to the repo on GitHub: a yellow box says your branch has
 recent pushes; click **Compare & pull request**).
@@ -139,7 +215,7 @@ A PR has three tabs:
 | **Commits** | the commits on the branch |
 | **Files changed** | the diff: exactly what changed, red and green, like `git diff` |
 
-## 4. Reviews and comments
+## 5. Reviews and comments
 
 Your reviewer reads it and comments. You get a notification: the bell at the top of
 GitHub, and an email.
@@ -188,7 +264,7 @@ sudo systemctl restart pet-screen    # run their version
 Then comment and approve (or ask for changes) on GitHub. Go back to the normal
 version with `git switch main` and restart the screen again.
 
-## 5. Merge and tidy up
+## 6. Merge and tidy up
 
 Once the PR is approved, click **Merge pull request**, then **Confirm merge**.
 Your face is in `main`! Click **Delete branch**: it's merged, so nothing is lost.
@@ -205,7 +281,7 @@ sudo systemctl restart pet-screen
 `-d` only deletes a branch that's been merged, so it's safe. If it refuses, check that
 GitHub says **Merged** on the PR.
 
-## 6. Fix a bug: issues
+## 7. Fix a bug: issues
 
 Found something broken? **Report it first**, in an **issue**: a numbered note on
 GitHub that anyone on the team can comment on. Issues are also for ideas
@@ -266,6 +342,9 @@ Read the script: every step is a command from these missions.
 
 | Command | Does |
 |---|---|
+| `gh auth login` / `gh auth status` | log the Pi in to GitHub (once) / check it |
+| `git remote -v` | where are my copies online? |
+| `git push` / `git pull` | upload / download commits |
 | `git switch -c feature/name` | a new branch for new work |
 | `git switch main` | back to the working version |
 | `git branch` | which branch am I on? |
@@ -276,5 +355,12 @@ Read the script: every step is a command from these missions.
 | `gh pr view --comments` | read the comments on your PR |
 | `gh issue create` / `gh issue list` | report a bug or idea / list them |
 
-**You learned:** branches, pull requests, reviews, comments, suggestions, Markdown,
-issues, merging, `Fixes #N`, working as a team.
+**You learned:** GitHub, `gh`, remotes, `push`, `pull`, branches, pull requests, reviews,
+comments, suggestions, Markdown, issues, merging, `Fixes #N`, working as a team.
+
+**Go further:** Software Carpentry,
+[Remotes in GitHub](https://swcarpentry.github.io/git-novice/07-github.html),
+[Collaborating](https://swcarpentry.github.io/git-novice/08-collab.html) and
+[Conflicts](https://swcarpentry.github.io/git-novice/09-conflict.html) (what happens when
+two people change the same line). And [GitHub Skills](https://skills.github.com/): short
+free courses that run inside GitHub itself.
