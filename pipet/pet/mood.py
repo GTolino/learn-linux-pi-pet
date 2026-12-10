@@ -44,11 +44,13 @@ def _mood(key: str, speech: str, banner: str = "") -> Mood:
 
 REACTIONS = {
     "new_command": ("excited", "Yum! `{d}` is new! I love it"),
-    "level_up":    ("proud",   "LEVEL {d}! New commands to taste!"),
+    "level_up":    ("proud",   "LEVEL {d}! What I want next: pet tips"),
     "achievement": ("proud",   "Achievement: {d}!"),
     "confused":    ("confused", "`{d}`? Never heard of it. Typo? (exit code 127 = not found)"),
     "revived":     ("love",    "You saved me! Thank you!!"),
     "hatched":     ("excited", "I hatched! Hi!! Give me a name, like: pet name Mochi"),
+    "mission":     ("proud",   "Mission {d} done! What's next: pet mission"),
+    "combo":       ("proud",   "{d}"),         # several at once, see merged()
     "said":        ("happy",   "{d}"),
 }
 
@@ -145,12 +147,51 @@ def busy(s: Situation) -> Optional[Mood]:
 def calm(s: Situation) -> Mood:
     """Nothing special: rotate through cravings and tips, changing every few minutes."""
     crave = model.cravings(s.state, s.rules, s.curriculum, limit=3)
-    lines = [f"Never tasted `{c['name']}`: {c['hint']}. Try: {c['try']}" for c in crave]
+    lines = [f"Never tasted `{c['name']}`: {_sentence(c['hint'])} Try: {c['try']}" for c in crave]
     lines.append(f"I know {len(s.state.known)} commands. LV {model.level(s.state, s.rules)}")
     if not crave:
         lines.append("I've tasted everything at this level! Level up for more")
     pick = lines[int(s.now // (s.rules["moods"]["speech_change_minutes"] * 60)) % len(lines)]
     return _mood("happy" if is_happy(s.state, s.rules) else "neutral", pick)
+
+
+def _sentence(text: str) -> str:
+    """'where am I?' stays as it is, 'copy a file' gets its full stop."""
+    return text if text.endswith(("?", "!", ".")) else text + "."
+
+
+# One command can do several things at once: be new, earn a badge, level up and
+# finish a mission. The screen says them all in one bubble, most important first,
+# instead of the last one hiding the others. The bubble holds about 4 short lines.
+SHORT = {
+    "mission":     "Mission {n} done!",
+    "level_up":    "LEVEL {d}!",
+    "achievement": "Badge: {d}!",
+    "new_command": "Yum, `{d}`!",
+}
+MERGED_MAX_CHARS = 62
+
+
+def merged(events) -> str:
+    """One bubble for several things that happened together, or "" if there's
+    only one kind of thing to say (or it just hatched: that speaks alone)."""
+    if any(e.kind == "hatched" for e in events):
+        return ""
+    seen, parts = set(), []
+    for kind in SHORT:                               # most important first
+        for e in events:
+            if e.kind == kind and kind not in seen:   # one of each kind is enough
+                seen.add(kind)
+                parts.append(SHORT[kind].format(d=e.detail, n=e.detail.split(" ")[0]))
+    if len(parts) < 2:
+        return ""
+    text = parts[0]
+    for part in parts[1:]:
+        if len(text) + 1 + len(part) <= MERGED_MAX_CHARS:
+            text += " " + part
+    if "mission" in seen and len(text) + len(" Next: pet mission") <= MERGED_MAX_CHARS:
+        text += " Next: pet mission"
+    return text
 
 
 def is_happy(state: PetState, rules: dict) -> bool:

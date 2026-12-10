@@ -17,6 +17,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 from pipet import config
 from pipet.pet import model, mood, rescue
+from pipet.pet import missions as missions_mod
 from pipet.pet.rules import load_curriculum, load_rules
 from pipet.pet.sources import CommandLog
 from pipet.pet.state import PetState
@@ -26,13 +27,14 @@ MAX_NAME_LENGTH = 12
 
 class PetEngine:
     def __init__(self, state_file: Path = None, log_file: Path = None, rescue_dir: Path = None,
-                 rules: dict = None, curriculum: list = None,
+                 rules: dict = None, curriculum: list = None, missions: list = None,
                  owner: Optional[Tuple[int, int]] = None, rng: random.Random = None,
                  now: float = None):
         self.state_file = Path(state_file or config.STATE_FILE)
         self.rescue_dir = Path(rescue_dir or config.RESCUE_DIR)
         self.rules = rules or load_rules()
         self.curriculum = curriculum or load_curriculum()
+        self.missions = missions if missions is not None else missions_mod.load_missions()
         self.owner = owner                       # (uid, gid) to give her files to, or None
         self.rng = rng or random.Random()
         self._last_save_error = ""
@@ -47,6 +49,8 @@ class PetEngine:
             # so it doesn't eat every command ever typed for a previous pet.
             self.state = PetState.newborn(self.rules, now)
             self.log = CommandLog.at_end(log_file)
+        # Missions already done when the screen starts: no celebration for those.
+        self._missions_done = missions_mod.finished(self.state, self.missions)
 
     # --- the brain file -------------------------------------------------------------
     def load(self) -> Optional[PetState]:
@@ -118,9 +122,25 @@ class PetEngine:
         """
         commands = self.log.read_new()
         can_hatch = self.state.hatched or (bool(commands) and on_wifi())
+        happened = []
         for ev in commands:
-            model.apply_command(self.state, ev, self.rules, can_hatch)
+            happened += model.apply_command(self.state, ev, self.rules, can_hatch)
+        if commands:
+            happened += self._celebrate_missions(commands[-1].ts)
+            together = mood.merged(happened)
+            if together:                 # several things at once: one bubble says them all
+                self.state.last_event = {"kind": "combo", "detail": together, "at": happened[-1].at}
         return len(commands)
+
+    def _celebrate_missions(self, now: float) -> List:
+        """A mission just got done: say so (last, so it's what the screen shows)."""
+        events: List = []
+        done = missions_mod.finished(self.state, self.missions)
+        for m in self.missions:
+            if m.number in done - self._missions_done:
+                model._emit(self.state, events, "mission", m.label, now)
+        self._missions_done = done
+        return events
 
     def tick(self, now: float, music_playing: bool, new_programs: int = 0) -> List:
         """Time passes. If the pet faints, hide a rescue puzzle for her to solve
@@ -166,7 +186,7 @@ class PetEngine:
         if not name.isprintable():
             return "Just letters, numbers and symbols please."
         self.state.name = name
-        return f"Hello, {name}!"
+        return f"Hello, {name}! Your missions: pet mission"
 
     def _revive(self, code: str, now: float) -> str:
         if not self.state.fainted:

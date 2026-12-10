@@ -18,6 +18,7 @@ from pathlib import Path
 from unittest import mock
 
 from pipet import cli, config
+from pipet.pet import mood
 from pipet.pet.engine import PetEngine
 from pipet.ui import render
 from pipet.ui.app import App
@@ -202,7 +203,9 @@ class Usability(unittest.TestCase):
         app = self.app
         for kind, detail in [("new_command", "systemctl"), ("level_up", "12"),
                              ("achievement", "Edited a file with nano"),
-                             ("confused", "pythonn3"), ("revived", ""), ("said", "Hello, Mochi!")]:
+                             ("confused", "pythonn3"), ("revived", ""),
+                             ("said", "Hello, Mochi123456! Your missions: pet mission"),
+                             ("mission", "06 Your first script"), ("mission", "07 DJ from the terminal")]:
             app.engine.state.last_event = {"kind": kind, "detail": detail, "at": NOON}
             m = app.engine.mood(NOON, app.vitals, True)
             self.assertLessEqual(len(render.wrap(d, m.speech, render.font(9), render.W - 124)), 4, m.speech)
@@ -214,7 +217,8 @@ class Usability(unittest.TestCase):
             self.assertLessEqual(len(render.wrap(d, m.speech, render.font(9), render.W - 124)), 4,
                                  f"level {level}: {m.speech}")
         for c in [c for t in app.engine.curriculum for c in t["commands"]]:
-            line = f"Never tasted `{c['name']}`: {c['hint']}. Try: {c['try']}"
+            line = f"Never tasted `{c['name']}`: {mood._sentence(c['hint'])} Try: {c['try']}"
+            self.assertNotIn("?.", line)
             self.assertLessEqual(len(render.wrap(d, line, render.font(9), render.W - 124)), 4, line)
             for text, bold in ((c["name"], True), (c["hint"], False), (f"try: {c['try']}", False)):
                 self.assertFalse(truncated(text, 13, render.W - 12, bold), f"Try next: {text!r} cut off")

@@ -10,9 +10,9 @@ import time
 from pathlib import Path
 
 from pipet import config
-from pipet.pet import model
+from pipet.pet import model, mood
 from pipet.pet.engine import PetEngine
-from pipet.pet.state import CommandEvent
+from pipet.pet.state import CommandEvent, Event
 from pipet.pisugar import Battery
 from pipet.ui.app import App
 from pipet.ui.display import PreviewDisplay
@@ -75,6 +75,8 @@ def render_all(out: Path) -> int:
     shot("03-pet-level-up")
     react("confused", "sl")
     shot("04-pet-confused")
+    react("combo", mood.merged([Event("achievement", "First redirect >"), Event("mission", "04 Pipes")]))
+    shot("04b-pet-mission-done")
     st.last_event = None
     st.stats["food"] = 15
     shot("05-pet-hungry")
