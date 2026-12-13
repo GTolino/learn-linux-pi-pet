@@ -29,7 +29,7 @@ The file is written in **TOML**, a simple settings format:
 ```toml
 [stats.food]                 # a [section]: everything below is about the food stat
 max = 100                    # name = value
-decay_per_hour = 4           # full -> empty in about a day
+decay_per_hour = 2           # full -> empty in about two days
 
 [gains.new_command]          # what a command it has never tasted gives it
 food = 10
@@ -58,7 +58,8 @@ Pick one and change the number:
 | `night_start` / `night_end` | `[sleep]` | its bedtime (24-hour clock) |
 | `starving_hours` | `[faint]` | how long it can go hungry before it faints |
 
-Save, then restart the screen, so it reads the file again:
+Save, then restart the screen, so it reads the file again. Wait ten seconds (it takes
+a moment to start), then read its messages:
 
 ```bash
 sudo systemctl restart pet-screen
@@ -100,6 +101,7 @@ Your pet keeps everything else it knows; the new stat starts at `start`.
 The list of commands the pet craves is in another TOML file:
 
 ```bash
+cp pipet/pet/curriculum.toml ~/curriculum-backup.toml    # a backup first, like before
 nano pipet/pet/curriculum.toml
 ```
 
@@ -111,7 +113,8 @@ unlocks the next group. Each line inside is one command:
 ```
 
 `name` is the command, `hint` is what the pet says about it, `try` is an example.
-Copy a line, change it to a command you like (from [Mission 05](05-install-programs.md)
+Copy a line to the **top** of the first `[[tier]]` (the pet suggests the first few it
+hasn't tasted, so a line at the end may never come up), change it to a command you like (from [Mission 05](05-install-programs.md)
 maybe?), save, and restart the screen.
 
 (There's a third file like these: `pipet/pet/missions.toml` says which commands prove
@@ -124,6 +127,7 @@ Made a mess? Put your backup back, and restart:
 ```bash
 diff ~/rules-backup.toml pipet/pet/rules.toml   # what did I change? (< old line, > new line)
 cp ~/rules-backup.toml pipet/pet/rules.toml     # put it back how it was
+cp ~/curriculum-backup.toml pipet/pet/curriculum.toml   # the same for the other file
 sudo systemctl restart pet-screen
 ```
 

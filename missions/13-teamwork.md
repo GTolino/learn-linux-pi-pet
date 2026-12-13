@@ -140,7 +140,9 @@ git status
 - `git fetch` downloads what's on GitHub **without changing your files**. (`git pull`
   is `fetch` plus "update my files".)
 - `git status` should say `Your branch is up to date with 'origin/main'`. If it says
-  `behind`, run `git pull` to get the newest code.
+  `behind`, run `git pull` to get the newest code. (If it refuses because of files you
+  changed in Missions 10 and 11: `git stash` puts your changes aside, `git pull`, then
+  `git stash pop` brings them back.)
 
 (If `git remote -v` printed nothing at all, use `git remote add origin` with the same
 `https://` address instead of `set-url`, then `git branch -u origin/main main`.)

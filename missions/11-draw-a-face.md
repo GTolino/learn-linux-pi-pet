@@ -73,7 +73,8 @@ file `tests/test_pet.py`. You'll see a dot for every test that passed, then:
 
 - `OK`: everything works.
 - `FAILED`: the lines above say which test failed and why. Read them: often it's
-  `AssertionError` and the face that can't be drawn.
+  `AssertionError` and the face that can't be drawn. (A test about food or rules failing?
+  That may be your Mission 10 changes: put `~/rules-backup.toml` back and try again.)
 
 To run **all** the tests (a few take longer):
 
@@ -86,7 +87,7 @@ To run **all** the tests (a few take longer):
 ## When Python complains: reading a traceback
 
 Sooner or later you'll forget a comma or a quote. Try it on purpose: delete the comma
-after your new face, save, and run the tests again. Python stops with a
+after your new face, save, and run `pet preview ~/preview`. Python stops with a
 **traceback**, its error report:
 
 ```
@@ -94,18 +95,17 @@ Traceback (most recent call last):
   ...
   File "/home/yourname/pi-pet/pipet/pet/faces.py", line 12
     "neutral":  "(◕_◕)",
-    ^^^^^^^^^
-SyntaxError: invalid syntax. Perhaps you forgot a comma?
+             ^
+SyntaxError: invalid syntax
 ```
 
 Read it **from the bottom up**:
-1. The last line is **what** went wrong: `SyntaxError` means "this isn't valid Python",
-   and it even guesses why.
+1. The last line is **what** went wrong: `SyntaxError` means "this isn't valid Python".
 2. Just above: **where**. The file, the line number, and a `^` under the spot. (The
    mistake is often on the line *before*, like a missing comma.)
 3. The lines above that are the path Python took to get there. Usually you can skip them.
 
-Put the comma back and run the tests again: `OK`.
+Put the comma back and run `pet preview ~/preview` again: no traceback.
 
 **Try one line at a time.** Type `python3` on its own to get Python's prompt, `>>>`.
 Whatever you type runs straight away:

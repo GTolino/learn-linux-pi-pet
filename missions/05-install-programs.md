@@ -16,9 +16,10 @@ Your user can change your own files, but not the rest of the system. Installing 
 program changes the whole computer, so it needs **`sudo`** ("superuser do").
 
 `sudo` runs **one** command as **root**: the administrator, who is allowed to change
-everything. It asks for **your** password first.
+everything. It may ask for **your** password first (on a Raspberry Pi, often it doesn't:
+the first user is trusted).
 
-> **When you type your password, nothing appears**: no letters, no dots. That's
+> **If it asks: when you type your password, nothing appears**: no letters, no dots. That's
 > on purpose, so nobody looking can count the letters. Type it and press Enter.
 
 You've done this before: on hatch day, `sudo raspi-config` changed the Pi's Wi-Fi.
@@ -118,7 +119,7 @@ sudo apt full-upgrade       # install the new versions of everything you have
 > even if that deletes everything. Never paste a `sudo` command from the internet
 > that you don't understand. Read it first, and look up each part with `man`.
 
-Your pet earns the **Used sudo** badge.
+Your pet earns the **Used sudo** badge, if it didn't already on hatch day.
 
 ## Challenges
 

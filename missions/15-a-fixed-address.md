@@ -36,6 +36,9 @@ about a day). Then the Pi renews it.
 Sometimes it's even sneakier: another device got the old number. Then `ssh` reaches
 the **wrong computer** and warns `REMOTE HOST IDENTIFICATION HAS CHANGED!`. That warning
 protects you. Don't make it go away until you're sure the address is your Pi's.
+Sure it's your Pi (the pet's screen shows that address)? Then, on the laptop,
+`ssh-keygen -R 192.168.1.42` (your Pi's address) forgets the old ID, and `ssh` asks the
+fingerprint question again.
 
 ## Three quick ways to find it again
 

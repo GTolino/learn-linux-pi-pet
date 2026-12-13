@@ -49,7 +49,7 @@ tail -n 3 commands.log   # only the last 3 (-n = "number of lines"; head has it 
 ```
 
 `head` and `tail` are how you peek at long files, like logs, without printing all of
-them.
+them. (Your pet may already say *Mission 03 done!* Keep going: the best part is below.)
 
 Each line has four parts, separated by **tabs**:
 
@@ -63,6 +63,10 @@ Each line has four parts, separated by **tabs**:
 | `0` | the **exit code** ([Mission 01](01-say-hi.md)): 0 = worked, 127 = command not found, 130 = you stopped it with Ctrl+C |
 | `p` | flags: `p` = used a pipe, `r` = a redirect ([Mission 04](04-pipes.md)), `s` = sudo ([Mission 05](05-install-programs.md)). Empty when there's none |
 | `ls grep` | the names of the commands. Only the names: never what you typed after them, so your messages and passwords stay private |
+
+Try it: turn the time into a date with `date -d @1796508191` (`-d` means "show this date
+instead of now", and `@` means "it's Unix time"). Then try the first number of a line from
+your own log.
 
 **`state.json`** is its brain:
 
@@ -98,13 +102,13 @@ and shows every new line as it arrives.
 
 In the second terminal, run some commands. Each one appears in the first terminal
 as soon as it finishes. (The same command twice in a row only shows once.) When you're
-done, go back to the first one and press **Ctrl+C** to stop `tail -f`. Its line in the
-log ends with exit code **130**: "stopped with Ctrl+C".
+done, go back to the first one and press **Ctrl+C** to stop `tail -f`. Then look at its
+line: `tail -n 1 ~/.local/state/pet/commands.log`. The second part is exit code **130**:
+"stopped with Ctrl+C".
 
 ## Challenges
 
-- Turn a time from the log into a date: `date -d @1796508191`
-  (`-d` means "show this date instead of now", and `@` means "it's Unix time").
+- When did your pet hatch? Find `born` in `state.json` and turn it into a date.
 - Type a command with a **space before it**, like ` echo shh`. Does it show up in the log?
   That's how you keep something out of it.
 - Read the program that writes the log:

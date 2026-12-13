@@ -104,6 +104,11 @@ sudo systemctl start pet-screen
 The e-ink keeps showing the last picture even when nothing is running: e-ink only
 needs power to *change* the picture.
 
+Try this: stop it again, then type a command the pet has never tasted (`pet tips` still
+works, it only reads the brain). Nothing happens on the screen. Now start it: it reads
+what it missed in the log, and says *Yum!* The log kept your command safe while the
+pet was away.
+
 | Command | Does |
 |---|---|
 | `start` / `stop` | start or stop it now |
@@ -165,6 +170,7 @@ Description=Every hour, write in my diary
 
 [Timer]
 OnCalendar=hourly
+Persistent=true
 
 [Install]
 WantedBy=timers.target
@@ -173,6 +179,8 @@ WantedBy=timers.target
 - A timer starts the service with the same name: `diary.timer` starts `diary.service`.
 - `OnCalendar=hourly` means at the start of every hour. Other options: `daily`,
   `*:0/15` (every 15 minutes), `Mon *-*-* 08:00` (Mondays at 8).
+- `Persistent=true`: if the Pi was off when it should have run, it runs as soon as the
+  Pi is back on.
 - `WantedBy=timers.target` is what `enable` uses: "switch this on with the other timers at boot".
 
 **Switch it on:**
@@ -192,8 +200,8 @@ Come back tomorrow: `cat ~/pi-diary.txt`. Was the Pi hotter in the afternoon?
 **Timers or cron?** On older systems (and in lots of guides online), scheduled jobs are
 written in a **crontab** instead: `crontab -e` opens yours, and a line like
 `0 * * * * ~/bin/diary.sh` means "minute 0 of every hour". It still works on the Pi.
-systemd timers take more files, but they log into the journal, catch up if the Pi was
-off, and show up in `list-timers`. Good to recognise both.
+systemd timers take more files, but they log into the journal, can catch up if the Pi was
+off (`Persistent=true`), and show up in `list-timers`. Good to recognise both.
 
 **Small challenge:** the e-ink menu's sleep timer, from the terminal, without a service:
 `sleep 1800 && mpc pause` (30 minutes, then pause). How is that different from a timer?

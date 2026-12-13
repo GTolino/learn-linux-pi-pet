@@ -5,7 +5,7 @@
 #
 #   ./scripts/link-github.sh      run it, add the key it prints on GitHub, run it again
 #
-# Once you have your own GitHub account, switch to it: Mission 13, step 1.
+# Once you have your own GitHub account, switch to it: Mission 13, step 2.
 source "$(dirname "$0")/lib.sh"
 require_not_root
 

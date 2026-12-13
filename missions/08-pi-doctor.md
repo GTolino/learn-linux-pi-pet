@@ -79,6 +79,8 @@ process. You've been sending signals for weeks without knowing:
 | `kill -9 1234` | `SIGKILL` | the system stops it at once, no tidying up. Only when it won't listen to the others |
 | **Ctrl+Z** | `SIGTSTP` ("stop") | "pause". `jobs` shows it as *Stopped*. `bg` lets it carry on in the background, `fg` brings it back to the front |
 
+Try it: `sleep 100`, press **Ctrl+C**, then `echo $?`. It prints **130**: 128 + 2.
+
 A well-written program cleans up when it gets `SIGTERM`: the pet's screen saves its
 brain first. That's why `kill -9` is the last resort, never the first. `kill -l` lists
 every signal.
