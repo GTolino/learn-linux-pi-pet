@@ -34,18 +34,8 @@ Hold → **Library** to pick an artist or album, or **Shuffle everything**.
 
 ## From the terminal
 
-```bash
-mpc                    # what's playing
-mpc toggle             # play / pause
-mpc next               # next song
-mpc volume 60          # set the volume (0-100)
-mpc volume +10         # louder;  mpc volume -10  quieter
-mpc ls                 # what's in ~/Music
-mpc search any daft    # find songs
-mpc clear; mpc add / ; mpc shuffle; mpc play    # everything, shuffled
-mpc save chill         # save the queue as a playlist called "chill"
-ncmpcpp                # a full music player in the terminal (q to quit)
-```
+You can also control the music by typing commands: play, skip, search, make playlists.
+That's a whole mission: [Mission 07, DJ from the terminal](../missions/07-dj.md).
 
 ## From your phone
 
@@ -64,13 +54,9 @@ wpctl status           # list outputs ("Sinks"); * marks the one in use
 wpctl set-default 52   # use the number from the list
 ```
 
-MPD runs as **you** (a "user service"), not as root:
-
-```bash
-systemctl --user status mpd
-nano ~/.config/mpd/mpd.conf      # its settings
-systemctl --user restart mpd     # after changing them
-```
+MPD runs as **you** (a "user service"), not as root. Its settings are in
+`~/.config/mpd/mpd.conf`. [Mission 09](../missions/09-services.md) shows how to look
+after services like it.
 
 ## Music and the pet
 

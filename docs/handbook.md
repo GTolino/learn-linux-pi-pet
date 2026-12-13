@@ -146,7 +146,7 @@ What happens when you type `ls | wc -l` and press Enter:
    - drops it if the pet is still an egg and the Pi isn't on Wi-Fi yet;
    - shows the confused face for exit code 127 (command not found), and gives nothing;
    - for every new name: a feast, a "Yum!", and the name goes into `known`;
-   - gives the bonus for pipes and redirects, and holds food to 30 an hour;
+   - gives the bonus for pipes and redirects, and holds food to 50 an hour;
    - checks the badges (`pet/achievements.py`) and the level.
 5. **The engine** checks the missions (`pet/missions.py`). If one just got done, it says
    so. If several things happened at once (new + badge + level + mission), it merges
@@ -154,6 +154,9 @@ What happens when you type `ls | wc -l` and press Enter:
 6. **The engine saves** `state.json` (atomically: write a new file, then swap it in).
 7. **`mood.current`** picks the face and words, and **`render.pet_home`** draws them.
    The e-ink refreshes (never more than every 3 seconds).
+
+Try it: type `pet`, then one command from `pet tips`, then `pet` again. XP went up by 10,
+and the screen says *Yum!*
 
 `pet name Mochi` and `pet revive CODE` take another route. The `pet` command sends
 `cmd:name Mochi` to the socket. The screen's engine handles it (`PetEngine.request`),
@@ -176,9 +179,9 @@ All the numbers below come from `pipet/pet/rules.toml`. Change them there (Missi
 | The first command of a day | | | +5 |
 | Music, per hour (up to 60) | | +6 | |
 | Only music for 2 hours, no commands (per hour) | | −5 | |
-| Time passing, per hour | −4 (−2 at night) | −3 | |
+| Time passing, per hour | −2 (−1 at night) | −1.5 | |
 
-Food can rise at most **30 per hour**, so spamming `ls` doesn't work. Variety does.
+Food can rise at most **50 per hour**, so spamming `ls` doesn't work. Variety does.
 A typo (exit code 127) gives nothing.
 
 ### Levels and cravings
@@ -188,7 +191,9 @@ A typo (exit code 127) gives nothing.
 | XP needed | 0 | 40 | 100 | 180 | 280 | 400 | 550 | 750 | 1000 | 1300 | 1700 | 2200 |
 
 Every two levels unlock the next group ("tier") of `curriculum.toml`. The pet craves
-untasted commands from the unlocked tiers:
+untasted commands from the unlocked tiers, except the ones a later mission teaches: those
+wait until that mission is the current one (`missions.saved_for_later`), so a craving
+never ticks off a mission she hasn't read.
 
 | Levels | Tier | Commands |
 |---|---|---|
@@ -206,11 +211,11 @@ untasted commands from the unlocked tiers:
 | 2 | fainted | food at 0 for 24 hours. Shows the puzzle hint |
 | 3 | reaction | something just happened, for 2 minutes: new command, level, badge, typo, mission done, hatched, an answer to `pet name` |
 | 4 | unwell | the Pi: hotter than 70°C, power too weak, SD card over 90% full, memory under 10%, battery under 15% |
-| 5 | sleeping | 45 minutes of nothing, or 23:00–07:00 |
-| 6 | hungry | food under 25: "feed me a command! Maybe `pwd`?" |
+| 5 | sleeping | at night (23:00–07:00), after 10 minutes of nothing. Never while music plays. (`[sleep] idle_minutes` can add daytime naps; 0 = none) |
+| 6 | hungry | food under 20: "feed me a command! Maybe `pwd`?" |
 | 7 | bored | only music for 2 hours |
 | 8 | busy | load over 2.0 |
-| 9 | calm | otherwise: happy (food above 60 and fun above 50) or neutral. The words change every 5 minutes, through the next 3 cravings and "I know N commands" |
+| 9 | calm | otherwise: happy (food above 60 and fun above 40) or neutral. The words change every 5 minutes, through the next 3 cravings and "I know N commands" |
 
 ### Badges (`pipet/pet/achievements.py`)
 
@@ -235,7 +240,7 @@ untasted commands from the unlocked tiers:
 - **Fainting.** If food sits at 0 for 24 hours, the pet faints and can't eat. The screen
   hides a code in `~/.pet`. The puzzle gets harder with the level: a hidden file, a maze
   of folders, a long diary to `grep`, a forest to `find` in, a wall of words to count.
-  `pet revive CODE` brings it back with food 40 and fun 50, and earns *Rescued your pet*.
+  `pet revive CODE` brings it back with at least food 40 and fun 50, and earns *Rescued your pet*.
 
 ## 6. The brain: `state.json`
 
@@ -340,9 +345,10 @@ first one not done. So the missions can be done in any order, and resetting the 
 resets the progress too.
 
 The rule that keeps the progress honest: **a proof must be something only its own
-mission asks you to type.** If an earlier mission also used it, the later mission would
-tick off before it's read. When you change a mission, check its commands against
-`missions.toml`.
+mission asks you to type.** If an earlier mission (or a doc she reads early, like
+`docs/04-music.md`) also used it, the later mission would tick off before it's read.
+When you change a mission, check its commands against `missions.toml`. The pet's
+cravings follow the same rule by themselves: see section 5.
 
 ### Adding or changing a mission
 

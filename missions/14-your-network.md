@@ -23,7 +23,7 @@ The Pi's addresses, nothing else. (Capital `-I`! Small `-i` is different.)
 ip addr
 ```
 
-The full story. The Pi has several **network interfaces** (ways to connect), each
+The full story. (Too long? `ip -br addr` shows one short line per interface.) The Pi has several **network interfaces** (ways to connect), each
 with a name:
 
 | Name | Is |
@@ -91,14 +91,18 @@ programs on the Pi itself".
 ## The web, without a browser
 
 ```bash
+curl wttr.in
+```
+
+The weather, for the terminal! `curl` downloads a web page and prints it. That site
+sends text made for terminals. Most sites send **HTML**, the language of web pages,
+which is what a browser sees before it draws anything:
+
+```bash
 curl -s https://example.com | head
 ```
 
-`curl` downloads a web page and prints it. You see what a browser sees before it
-draws it: **HTML**, the language of web pages. `-s` is "silent" (no progress bar), and
-`head` keeps the first 10 lines.
-
-Try `curl wttr.in`: the weather, for the terminal!
+`-s` is "silent" (no progress bar), and `head` keeps the first 10 lines.
 
 ## SSH, explained
 
@@ -128,7 +132,8 @@ is better: two matching files. The **private key** stays on your laptop, always.
 **public key** goes on the Pi. When you connect, the laptop proves it has the private
 key without ever sending it.
 
-**1. Make the pair, on your laptop** (Windows PowerShell or Mac Terminal, not on the Pi):
+**1. Make the pair, on your laptop** (Windows PowerShell or Mac Terminal, not on the Pi;
+the pet can't hear these, it only tastes what you type on the Pi):
 
 ```bash
 ssh-keygen -t ed25519
@@ -152,7 +157,8 @@ On **Windows** (PowerShell), which doesn't have `ssh-copy-id`:
 type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh yourname@pi-pet.local "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
 ```
 
-It asks for your Pi password one last time.
+It asks for your Pi password one last time. (If `pi-pet.local` doesn't work, use the
+Pi's IP address instead, here and below.)
 
 **3. Try it:** `ssh yourname@pi-pet.local`. No password! (Or just the passphrase, if you
 set one.) On the Pi, look at what happened:
@@ -163,8 +169,9 @@ cat ~/.ssh/authorized_keys     # your laptop's public key: one long line
 ```
 
 `authorized_keys` is the list of keys allowed to log in as you. Delete a line and that
-laptop needs the password again. You'll also see `pi-pet-deploy` there: that's the key
-the Pi uses to download new versions of the pet from GitHub. Leave it alone.
+laptop needs the password again. In `ls -l ~/.ssh` you may also see `pi-pet-deploy` and
+`pi-pet-deploy.pub`: that's the other direction, a key the Pi used to log in to GitHub
+and download the pet. Leave them alone.
 
 ### Copy files over SSH: scp
 
@@ -180,7 +187,7 @@ song is in your library.
 
 ## Challenges
 
-- From your laptop, `ping pi-pet.local`. Is the IP the same as `hostname -I` on the Pi?
+- From your laptop, `ping pi-pet.local` (Windows: `ping -4 pi-pet.local`). Is the IP the same as `hostname -I` on the Pi?
   (The pet shows it too: hold the button, **System › IP address**.)
 - Find your phone's IP in its Wi-Fi settings. Which part is the same as the Pi's?
   That's the part that means "this home network".

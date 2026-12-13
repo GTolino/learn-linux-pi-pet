@@ -15,7 +15,7 @@ from dataclasses import asdict
 from itertools import islice
 from typing import Dict, List, Optional
 
-from pipet.pet import achievements
+from pipet.pet import achievements, missions
 from pipet.pet.rules import FOOD, gains, stat_names
 from pipet.pet.state import CommandEvent, Event, PetState, starting_stats
 
@@ -37,10 +37,12 @@ def xp_to_next(state: PetState, rules: dict) -> Optional[int]:
 
 
 def cravings(state: PetState, rules: dict, curriculum: List[dict], limit: int = 3) -> List[dict]:
-    """Commands it hasn't tasted yet, from the tiers of curriculum.toml unlocked at its level."""
+    """Commands it hasn't tasted yet, from the tiers of curriculum.toml unlocked at its level.
+    Commands a later mission teaches wait for that mission (missions.saved_for_later)."""
     unlocked = 1 + (level(state, rules) - 1) // rules["xp"]["levels_per_tier"]
+    later = missions.saved_for_later(state)
     untasted = (cmd for tier in curriculum[:unlocked] for cmd in tier["commands"]
-                if cmd["name"] not in state.known)
+                if cmd["name"] not in state.known and cmd["name"] not in later)
     return list(islice(untasted, limit))
 
 
@@ -281,11 +283,13 @@ def is_bored(state: PetState, rules: dict, now: float, music_playing: bool) -> b
 
 
 def is_sleeping(state: PetState, rules: dict, now: float, music_playing: bool) -> bool:
-    """Nothing happened for idle_minutes (or 10 minutes at night), and no music."""
+    """Nothing happened for 10 minutes at night, or for idle_minutes in the day (0: it
+    never naps in the day, so you see it hungry or happy instead), and no music."""
     if music_playing:
         return False
     idle = now - max(state.last_activity_at, state.last_command_at)
-    return (is_night(now, rules) and idle > 600) or idle > rules["sleep"]["idle_minutes"] * 60
+    nap = rules["sleep"]["idle_minutes"]
+    return (is_night(now, rules) and idle > 600) or bool(nap and idle > nap * 60)
 
 
 # --- rescue -----------------------------------------------------------------------

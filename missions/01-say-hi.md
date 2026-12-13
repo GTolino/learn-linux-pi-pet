@@ -12,7 +12,7 @@ on Linux, and it works the same over the network (SSH) as sitting in front of it
 ## Open a terminal
 
 On the desktop press **Ctrl+Alt+T**, or click the black screen icon at the top.
-From a laptop, use SSH ([02 First boot](../docs/02-first-boot.md)).
+From a laptop, use SSH, like on [hatch day](../docs/hatch-day.md) (step 7).
 
 You'll see something like this:
 
@@ -65,7 +65,7 @@ The `$` at the end means "your turn". You type after it.
    `uname --help`. (Mission 02 shows you the full manual.)
 
 4. Type `pet` again. XP went up! Every new command is a meal for your pet. (FOOD goes
-   up too, until it's full: it can eat at most 30 an hour, so spamming doesn't work.)
+   up too, until it's full: it can eat at most 50 an hour, so spamming doesn't work.)
    `pet learned` lists the commands it has tasted so far.
 
 The `pet` command has a few more tricks: `pet mission` (which mission you're on, and

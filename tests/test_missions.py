@@ -31,7 +31,7 @@ def pet(*commands, badges=(), name="Pet") -> PetState:
 
 
 MISSION_01 = ("whoami", "uname")
-MISSION_02 = ("pwd", "ls", "cd", "cat", "man", "cp", "mv")
+MISSION_02 = ("pwd", "ls", "cd", "cat", "man", "cp", "mv", "rm")
 
 
 class TheList(unittest.TestCase):
@@ -55,6 +55,39 @@ class TheList(unittest.TestCase):
         for m in EVERY:
             for item in m.proof:
                 self.assertNotIn("badge:", missions.describe(item))
+
+
+class CravingsWait(unittest.TestCase):
+    """The pet never asks for a command a later mission teaches: otherwise `Try: git log`
+    at level 9 would tick off Mission 12 before she's read it."""
+
+    def test_later_missions_commands_wait(self):
+        from pipet.pet import model
+        from pipet.pet.rules import load_curriculum
+        st = pet(*MISSION_01, *MISSION_02, "tail", "head", "grep", "uniq", "find",
+                 badges=("first_pipe", "first_redirect"), name="Mochi")
+        st.xp = 5000                                   # every tier unlocked
+        self.assertEqual(missions.current(st, EVERY).number, "05")
+        craved = {c["name"] for c in model.cravings(st, RULES, load_curriculum(), limit=100)}
+        self.assertIn("apt", craved)                   # Mission 05, the current one: fine
+        for later in ("git", "python3", "htop", "mpc", "chmod", "systemctl", "ping"):
+            self.assertNotIn(later, craved)
+        self.assertIn("date", craved)                  # not a mission proof: always fine
+
+    def test_everything_done_hides_nothing(self):
+        st = pet(*(i for m in EVERY for i in m.proof if ":" not in i and i != "named"),
+                 badges=[i[6:] for m in EVERY for i in m.proof if i.startswith("badge:")], name="Mochi")
+        self.assertEqual(missions.saved_for_later(st), set())
+
+
+class ScriptBadge(unittest.TestCase):
+    def test_only_a_script_that_runs_earns_it(self):
+        from pipet.pet.state import CommandEvent
+        st = pet()
+        denied = CommandEvent(NOON, 126, ["./script"])   # before chmod +x: Permission denied
+        self.assertNotIn("scripter", achievements.newly_earned(st, denied))
+        ran = CommandEvent(NOON, 0, ["./script"])
+        self.assertIn("scripter", achievements.newly_earned(st, ran))
 
 
 class WhereAmI(unittest.TestCase):
@@ -171,14 +204,14 @@ class PetMission(unittest.TestCase):
         out = self.run_cli(cli.cmd_mission, pet(*MISSION_01, name="Mochi"))
         self.assertIn("✓ 01 Say hi", out)
         self.assertIn("→ 02 Feed it", out)
-        self.assertIn("Still to try: pwd, ls, cd, cat, man, cp, mv", out)
+        self.assertIn("Still to try: pwd, ls, cd, cat, man, cp, mv, rm", out)
         self.assertIn("less ", out)
         self.assertIn(missions.GITHUB + "missions/02-feed-it.md", out)
 
     def test_pet_and_pet_tips_point_to_it(self):
         st = pet(*MISSION_01, name="Mochi")
         for fn in (cli.cmd_status, cli.cmd_tips):
-            self.assertIn("Mission 02 Feed it  (0 of 7 done)  → pet mission", self.run_cli(fn, st))
+            self.assertIn("Mission 02 Feed it  (0 of 8 done)  → pet mission", self.run_cli(fn, st))
 
 
 if __name__ == "__main__":

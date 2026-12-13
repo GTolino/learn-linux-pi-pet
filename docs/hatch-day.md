@@ -104,7 +104,8 @@ pet name Mochi
 
 Type `exit` to leave the Pi, unplug the cable, and wait half a minute. Hold the
 PiSugar button to open the menu → **System** → **IP address**. It shows the
-`ssh` line for Wi-Fi. Use that one from now on.
+`ssh` line for Wi-Fi. Use that one from now on. (In the menu: **tap** = move down,
+**double-tap** = choose, **hold** = back. It closes by itself after 30 seconds.)
 
 You did it! Now ask the pet what's next:
 

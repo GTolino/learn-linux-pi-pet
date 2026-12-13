@@ -2,6 +2,7 @@
 
 All with a fake clock, so "24 hours later" takes no time at all.
 """
+import copy
 import json
 import os
 import random
@@ -174,10 +175,20 @@ class TimePasses(unittest.TestCase):
         self.assertGreater(st.stats["fun"], RULES["stats"]["fun"]["start"])
 
     def test_sleeps_when_left_alone(self):
+        import datetime
+        rules = copy.deepcopy(RULES)
+        rules["sleep"]["idle_minutes"] = 45
         st = fresh()
-        self.assertFalse(model.is_sleeping(st, RULES, NOON + 10 * 60, False))
-        self.assertTrue(model.is_sleeping(st, RULES, NOON + 50 * 60, False))
-        self.assertFalse(model.is_sleeping(st, RULES, NOON + 50 * 60, True))   # music keeps it awake
+        day = datetime.datetime(2027, 3, 1, 10, 0).timestamp()      # 10:00, local time
+        st.last_command_at = st.last_activity_at = day
+        self.assertFalse(model.is_sleeping(st, rules, day + 10 * 60, False))
+        self.assertTrue(model.is_sleeping(st, rules, day + 50 * 60, False))
+        self.assertFalse(model.is_sleeping(st, rules, day + 50 * 60, True))   # music keeps it awake
+        rules["sleep"]["idle_minutes"] = 0                                     # 0: no daytime naps...
+        self.assertFalse(model.is_sleeping(st, rules, day + 8 * HOUR, False))
+        night = datetime.datetime(2027, 3, 1, 23, 30).timestamp()
+        st.last_command_at = st.last_activity_at = night
+        self.assertTrue(model.is_sleeping(st, rules, night + 15 * 60, False))  # ...but bedtime still
 
     def test_faints_after_starving_and_is_revived(self):
         st = fresh()

@@ -99,7 +99,7 @@ def cmd_tips(_args) -> None:
     st = _state(rules) or PetState.newborn(rules, time.time())
     crave = model.cravings(st, rules, curriculum, 8)
     if not crave:
-        print("It has tasted everything unlocked so far. Level up for more!\n")
+        print("It has tasted everything unlocked so far. Level up, or do your next mission (pet mission)!\n")
     for c in crave:
         print(f"  {c['name']:<10} {c['hint']}\n  {'':<10} try: {c['try']}\n")
     print(f"  {missions.where(st, missions.load_missions())}  → pet mission")
@@ -127,7 +127,7 @@ def cmd_mission(_args) -> None:
     print(f"  Still to try: {', '.join(missions.describe(i) for i in missions.missing(st, now))}")
     print(f"\n  Read it:    less {now.short_path}")
     print(f"  On GitHub:  {missions.GITHUB}{now.file}")
-    print("\n  Stuck? man <command>, or read docs/06-recovery.md. Errors are normal!\n")
+    print("\n  Stuck? man <command>, or read ~/pi-pet/docs/06-recovery.md. Errors are normal!\n")
 
 
 def cmd_badges(_args) -> None:

@@ -32,9 +32,9 @@ once the Pi is on Wi-Fi.** That way you can always reach it without the cable.
 | Start a program that keeps running (like `htop`) for a minute | +2 fun |
 | Play music | Fun goes up slowly, up to 60 |
 
-It can eat at most 30 food per hour, so typing `ls` a hundred times doesn't
-work. **Variety** is what it wants. Food goes down by itself, about 4 per hour
-(2 at night).
+It can eat at most 50 food per hour, so typing `ls` a hundred times doesn't
+work. **Variety** is what it wants. Food goes down by itself, about 2 per hour
+(1 at night).
 
 ## Moods
 
@@ -44,10 +44,10 @@ work. **Variety** is what it wants. Food goes down by itself, about 4 per hour
 | ![](img/03-pet-level-up.png) | proud | Level up or achievement |
 | ![](img/04b-pet-mission-done.png) | proud | You finished a mission. `pet mission` shows the next one. When one command does several things at once (new, a badge, a level, a mission), they share one bubble, most important first |
 | ![](img/04-pet-confused.png) | confused | *command not found*. Every command ends with an **exit code**: 0 means OK, 127 means "I don't know this command". Check the spelling, or try `type name` |
-| ![](img/05-pet-hungry.png) | hungry | FOOD under 25. It tells you what it wants to eat |
+| ![](img/05-pet-hungry.png) | hungry | FOOD under 20. It tells you what it wants to eat |
 | ![](img/07-pet-bored.png) | bored | Two hours of music and no commands |
 | ![](img/06-pet-hot.png) | hot / sick | The **Pi** isn't well: too hot, power too weak, SD card full, memory full, battery low. It tells you which command shows the problem |
-| ![](img/08-pet-sleeping.png) | sleeping | 45 minutes with nothing happening, or at night. Any command or button wakes it |
+| ![](img/08-pet-sleeping.png) | sleeping | At night (23:00–07:00), 10 minutes after the last thing you did, unless music plays. Any command or button wakes it |
 
 ## Levels and cravings
 
@@ -60,12 +60,13 @@ Every two levels it unlocks a new group of commands to crave:
 4. **The system**: `htop`, `ps`, `kill`, `free`, `systemctl`, `journalctl`, `sudo`, `apt`...
 5. **Network & scripts**: `ip`, `ping`, `curl`, `ssh`, `chmod`, `git`...
 
-See them with `pet tips`, or on the screen: hold the button → **Pet › What to try next**.
+Commands that a later mission teaches wait for that mission, so the pet never gives the
+next mission away. See them with `pet tips`, or on the screen: hold the button → **Pet › What to try next**.
 The whole list is in `pipet/pet/curriculum.toml`. You can add your own!
 
 ## Fainting
 
-If FOOD stays at 0 for a whole day, the pet **faints** (×_×). Music still works,
+If FOOD stays at 0 for a whole day (so after about three days without you), the pet **faints** (×_×). Music still works,
 but it can't eat until you rescue it. It hides its *heart code* somewhere in
 your home folder, in `~/.pet`, and the screen gives you a hint:
 

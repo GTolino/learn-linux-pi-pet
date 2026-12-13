@@ -31,7 +31,7 @@ branch=$(git branch --show-current)
 note "Yes, and you're on main."
 
 step "2. What's new on GitHub?"
-git remote get-url origin >/dev/null 2>&1 || die "This copy isn't connected to GitHub yet (Mission 13, step 1):
+git remote get-url origin >/dev/null 2>&1 || die "This copy isn't connected to GitHub yet (Mission 13, step 2):
   git remote add origin https://github.com/GTolino/learn-linux-pi-pet.git"
 git fetch origin || die "Couldn't reach GitHub. Is the Pi online? Logged in?  gh auth status"
 old=$(git rev-parse HEAD)
