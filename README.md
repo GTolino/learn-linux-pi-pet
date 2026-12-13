@@ -80,6 +80,11 @@ Everything else, including the bench-test checklist: [builder notes](docs/builde
 How it all fits together (hardware, services, boundaries, growing past the pet):
 [architecture](docs/architecture.md).
 
+## License
+
+The code is MIT, and the missions and docs are CC BY 4.0: use them, change them, share
+them, with credit. Details: [LICENSE](LICENSE).
+
 ## Thanks
 
 - The faces are inspired by [Pwnagotchi](https://github.com/evilsocket/pwnagotchi).
