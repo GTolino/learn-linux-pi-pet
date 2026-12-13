@@ -11,15 +11,15 @@
 label = "FOOD"               # the name on the screen
 max = 100
 start = 70                   # a brand-new pet starts with this much
-decay_per_hour = 4           # full -> empty in about a day
-night_decay_per_hour = 2     # it's asleep at night, so it gets hungry slower
-max_gain_per_hour = 30       # no cheating by spamming `ls`
+decay_per_hour = 2           # full -> empty in about two days
+night_decay_per_hour = 1     # it's asleep at night, so it gets hungry slower
+max_gain_per_hour = 50       # no cheating by spamming `ls`
 
 [stats.fun]
 label = "FUN"
 max = 100
 start = 60
-decay_per_hour = 3
+decay_per_hour = 1.5
 
 # --- Gains: what each thing you do gives the pet ---------------------------------
 # One section per thing that happens. Inside: a stat (or xp) and how much it
@@ -64,7 +64,7 @@ levels = [0, 40, 100, 180, 280, 400, 550, 750, 1000, 1300, 1700, 2200]
 levels_per_tier = 2          # every 2 levels unlock the next group in curriculum.toml
 
 [sleep]
-idle_minutes = 45            # no commands, no buttons, no music for this long = nap
+idle_minutes = 0             # a daytime nap after this long with nothing happening. 0 = only sleeps at night
 night_start = 23             # hours, 24h clock
 night_end = 7
 
@@ -84,9 +84,9 @@ fun = 50
 
 [moods]
 reaction_seconds = 120       # how long a reaction (new command, level up...) stays on screen
-hungry_below = 25            # food below this: hungry face
+hungry_below = 20            # food below this: hungry face
 speech_change_minutes = 5    # how often the speech bubble changes (e-ink likes calm)
 
 [moods.happy_above]          # every stat here above its number: happy face
 food = 60
-fun = 50
+fun = 40

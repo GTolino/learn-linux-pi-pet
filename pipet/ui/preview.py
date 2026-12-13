@@ -92,8 +92,11 @@ def render_all(out: Path) -> int:
     shot("07-pet-bored")
     st.music_since = None
     app.player.pause()
-    st.last_activity_at = st.last_command_at = clock["now"] - 3600
+    day = clock["now"]
+    clock["now"] = NOON + 9 * 3600 + 15 * 60          # 23:15: it only sleeps at night
+    st.last_activity_at = st.last_command_at = clock["now"] - 15 * 60
     shot("08-pet-sleeping")
+    clock["now"] = day
     st.fainted, st.stats["food"] = True, 0
     engine.tick(clock["now"], False)
     shot("09-pet-fainted")

@@ -150,7 +150,7 @@ def calm(s: Situation) -> Mood:
     lines = [f"Never tasted `{c['name']}`: {_sentence(c['hint'])} Try: {c['try']}" for c in crave]
     lines.append(f"I know {len(s.state.known)} commands. LV {model.level(s.state, s.rules)}")
     if not crave:
-        lines.append("I've tasted everything at this level! Level up for more")
+        lines.append("I've tasted everything for now! Level up, or do your next mission")
     pick = lines[int(s.now // (s.rules["moods"]["speech_change_minutes"] * 60)) % len(lines)]
     return _mood("happy" if is_happy(s.state, s.rules) else "neutral", pick)
 

@@ -45,7 +45,8 @@ ACHIEVEMENTS: List[Achievement] = [
     Achievement("first_sudo", "Used sudo", lambda state, ev: ev.sudo),
     Achievement("read_the_manual", "Read the manual", uses("man")),
     Achievement("editor", "Edited a file with nano", uses("nano")),
-    Achievement("scripter", "Ran your own script", uses("./script")),
+    Achievement("scripter", "Ran your own script",            # it has to actually run
+                lambda state, ev: "./script" in ev.names and ev.exit_code == 0),
     Achievement("learned_10", "10 commands learned", knows_at_least(10)),
     Achievement("learned_25", "25 commands learned", knows_at_least(25)),
     Achievement("learned_50", "50 commands learned", knows_at_least(50)),

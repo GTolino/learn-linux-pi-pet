@@ -18,7 +18,7 @@ proof = ["named", "whoami", "uname"]
 number = "02"
 title = "Feed it"
 file = "missions/02-feed-it.md"
-proof = ["pwd", "ls", "cd", "cat", "man", "cp", "mv"]
+proof = ["pwd", "ls", "cd", "cat", "man", "cp", "mv", "rm"]
 
 [[mission]]
 number = "03"

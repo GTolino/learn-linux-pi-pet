@@ -6,6 +6,7 @@ own memory (state.json) each time, so missions can be done in any order.
 """
 import tomllib
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import List, Optional, Set
 
@@ -70,6 +71,23 @@ def load_missions(path: Path = HERE / "missions.toml") -> List[Mission]:
                 raise RulesError(f"missions.toml: {m['number']}: no badge called {item[6:]!r}")
         out.append(Mission(str(m["number"]), m["title"], m["file"], tuple(m["proof"])))
     return out
+
+
+@lru_cache(maxsize=1)
+def _the_missions() -> tuple:
+    return tuple(load_missions())
+
+
+def saved_for_later(state: PetState, missions: Optional[List[Mission]] = None) -> Set[str]:
+    """Commands that prove a mission AFTER the one you're on. The pet doesn't crave
+    these yet, so a mission is never ticked off before you've read it."""
+    missions = list(_the_missions()) if missions is None else missions
+    now = current(state, missions)
+    if now is None:
+        return set()
+    later = missions[missions.index(now) + 1:]
+    return {item for m in later for item in m.proof
+            if not item.startswith("badge:") and item != "named"}
 
 
 def is_done(state: PetState, item: str) -> bool:
