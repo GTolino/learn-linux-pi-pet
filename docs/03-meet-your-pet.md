@@ -42,6 +42,7 @@ work. **Variety** is what it wants. Food goes down by itself, about 4 per hour
 |---|---|---|
 | ![](img/02-pet-new-command.png) | excited | You ran something new |
 | ![](img/03-pet-level-up.png) | proud | Level up or achievement |
+| ![](img/04b-pet-mission-done.png) | proud | You finished a mission. `pet mission` shows the next one. When one command does several things at once (new, a badge, a level, a mission), they share one bubble, most important first |
 | ![](img/04-pet-confused.png) | confused | *command not found*. Every command ends with an **exit code**: 0 means OK, 127 means "I don't know this command". Check the spelling, or try `type name` |
 | ![](img/05-pet-hungry.png) | hungry | FOOD under 25. It tells you what it wants to eat |
 | ![](img/07-pet-bored.png) | bored | Two hours of music and no commands |
@@ -85,6 +86,7 @@ pet                  # how is it doing? (face, food, fun, what it wants)
 pet name Mochi       # give it a name (up to 12 letters)
 pet learned          # every command it has tasted
 pet tips             # what to try next
+pet mission          # which mission you're on, and what's left in it
 pet badges           # achievements
 pet revive CODE      # rescue it
 ```

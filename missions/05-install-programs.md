@@ -1,6 +1,9 @@
 # Mission 05 · Install new programs
 
-**Goal:** install programs from the terminal, and find out what `sudo` means.
+**Goal:** find out who you are on the Pi and what `sudo` means, then install programs
+from the terminal.
+
+**You'll need:** [Mission 04](04-pipes.md) (a few pipes at the end).
 
 On your phone you get apps from an app store. Linux had that idea first: a
 **package manager** downloads programs, installs them and keeps them up to date.
@@ -17,6 +20,36 @@ everything. It asks for **your** password first.
 
 > **When you type your password, nothing appears**: no letters, no dots. That's
 > on purpose, so nobody looking can count the letters. Type it and press Enter.
+
+You've done this before: on hatch day, `sudo raspi-config` changed the Pi's Wi-Fi.
+That's a change for the whole Pi, so it needed root.
+
+### Who are you, exactly?
+
+Every person (and many programs) on a Linux computer is a **user**, with a number.
+Users are put in **groups**, and a group can be allowed to do things together.
+
+```bash
+whoami              # your username
+id                  # your user number (uid), and every group you're in
+groups              # just the groups
+id root             # root is always user number 0
+```
+
+Look at your groups: one of them is **`sudo`**. That's why *you* may use `sudo` at all.
+A user who isn't in that group gets *"is not in the sudoers file"*. You're also in
+groups like `audio` (to play music) and `spi` and `gpio` (to talk to the screen and the
+pins).
+
+Where does the Pi keep all this? In two plain text files:
+
+```bash
+grep yourname /etc/passwd     # your line: name, uid, home folder, shell (use your username)
+grep sudo /etc/group          # who's in the sudo group
+```
+
+(The passwords themselves are in `/etc/shadow`, which only root can read. Try
+`cat /etc/shadow`: *Permission denied*. Good.)
 
 ## Install your first program
 
@@ -94,5 +127,10 @@ Your pet earns the **Used sudo** badge.
 - Make the cow say the Pi's temperature: `vcgencmd measure_temp | cowsay`
 - What's this? `cowsay -l`. Now try `cowsay -f dragon hi`
 
-**You learned:** packages, `apt update`, `install`, `remove`, `search`, `show`,
-`sudo`, root, being careful.
+**You learned:** users, groups, `id`, `/etc/passwd`, packages, `apt update`, `install`,
+`remove`, `search`, `show`, `sudo`, root, being careful.
+
+**Go further:** [Linux Journey](https://linuxjourney.com), the lessons "User
+Management" and "Packages". And the Debian handbook's chapter on
+[apt](https://www.debian.org/doc/manuals/debian-handbook/sect.apt-get.en.html), the
+grown-up version (Raspberry Pi OS is built on Debian).

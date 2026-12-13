@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<!--
+  The printable hatch-day page: A4, two sides. Front: getting in. Back: where it all goes.
+  Export to PDF (from the pi-pet folder, on a Mac with Chrome):
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless \
+      --no-pdf-header-footer --print-to-pdf=docs/print/hatch-day.pdf docs/print/hatch-day.html
+  It must stay exactly 2 pages: check with  mdls -name kMDItemNumberOfPages docs/print/hatch-day.pdf
+  Never type the real username or password in here: they're written on the paper by hand.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hatch day</title>
+<style>
+  @page { size: A4; margin: 11mm 13mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 9.3pt/1.32 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #111; }
+  .page { height: 274mm; display: flex; flex-direction: column; overflow: hidden; }
+  .page + .page { break-before: page; }
+  h1 { font-size: 25pt; margin: 0; letter-spacing: -0.5px; }
+  h2 { font-size: 12pt; margin: 0 0 1.6mm; padding-bottom: 1mm; border-bottom: 1.4px solid #111; }
+  h3 { font-size: 10.4pt; margin: 0 0 0.6mm; }
+  p { margin: 0 0 1.6mm; }
+  code, .cmd { font-family: Menlo, "DejaVu Sans Mono", Consolas, monospace; font-size: 9pt; }
+  .cmd { display: block; background: #eee; border-left: 3px solid #111; padding: 1mm 2.4mm; margin: 1mm 0 1.4mm; }
+  .lede { font-size: 10.6pt; color: #333; margin-top: 1mm; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; margin-bottom: 3mm; }
+  .login { border: 1.6px solid #111; border-radius: 3mm; padding: 2.4mm 3.5mm; width: 78mm; flex: none; }
+  .login .row { display: flex; align-items: flex-end; gap: 2mm; height: 8.4mm; }
+  .login .row span { font-weight: 700; width: 20mm; }
+  .login .row i { flex: 1; border-bottom: 1px solid #111; height: 5.8mm; }
+  .login small { display: block; color: #444; margin-top: 1.4mm; font-size: 8pt; }
+  .need { background: #f2f2f2; border-radius: 2mm; padding: 2mm 3mm; margin-bottom: 3mm; }
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 2.6mm 6mm; }
+  .step { display: flex; gap: 2.6mm; }
+  .num { flex: none; width: 7.4mm; height: 7.4mm; border-radius: 50%; background: #111; color: #fff;
+         font-weight: 700; font-size: 11pt; display: flex; align-items: center; justify-content: center; }
+  .step > div:not(.num) { flex: 1; min-width: 0; }
+  .shot { display: block; width: 50mm; border: 1px solid #999; margin: 1mm 0 1.2mm; image-rendering: pixelated; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { text-align: left; vertical-align: top; padding: 1.1mm 2mm 1.1mm 0; border-bottom: 1px solid #ccc; }
+  th { font-size: 8.6pt; text-transform: uppercase; letter-spacing: 0.4px; color: #444; }
+  .bottom { margin-top: auto; }
+  .note { border: 1.2px dashed #111; border-radius: 2mm; padding: 2mm 3mm; margin-top: 3mm; }
+  .foot { font-size: 8pt; color: #555; margin-top: 2mm; display: flex; justify-content: space-between; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 7mm; }
+  section { margin-bottom: 3mm; }
+  ul { margin: 0; padding-left: 4.4mm; }
+  li { margin-bottom: 0.7mm; }
+  .map { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.4mm; }
+  .stage { border: 1.4px solid #111; border-radius: 2mm; padding: 1.8mm 2.4mm; }
+  .stage b { display: block; font-size: 10pt; margin-bottom: 0.8mm; }
+  .stage ol { margin: 0; padding-left: 0; list-style: none; font-size: 8.8pt; }
+  .stage li { margin: 0 0 0.4mm; }
+  .stage li span { font-family: Menlo, monospace; font-weight: 700; margin-right: 1.2mm; }
+  .loop { display: flex; align-items: center; gap: 2mm; font-weight: 700; font-size: 9.4pt; margin: 1.6mm 0 2mm; flex-wrap: wrap; }
+  .loop span { border: 1.2px solid #111; border-radius: 4mm; padding: 0.8mm 2.6mm; }
+  .tool { table-layout: fixed; }
+  .tool td:first-child { white-space: nowrap; width: 49mm; padding-right: 2mm; }
+  .big { font-size: 12.5pt; font-weight: 700; margin: 1mm 0 1.6mm; }
+</style>
+</head>
+<body>
+
+<!-- ============================== FRONT ============================== -->
+<div class="page">
+  <header>
+    <div>
+      <h1>Hatch day</h1>
+      <p class="lede">There's an egg on the screen. Something is inside, waiting for you.<br>
+      These steps take about 15 minutes. The egg hatches once it's on your Wi-Fi.</p>
+    </div>
+    <div class="login">
+      <div class="row"><span>Username</span><i></i></div>
+      <div class="row"><span>Password</span><i></i></div>
+      <small>For your first login only: you change the password in step 4.</small>
+    </div>
+  </header>
+
+  <div class="need"><b>You need:</b> the Pi, the <b>Ethernet cable</b> from the box, your home <b>router</b>
+    (the box your Wi-Fi comes from), a <b>laptop</b> on your home Wi-Fi, and your <b>Wi-Fi name and password</b>.</div>
+
+  <div class="steps">
+    <div class="step"><div class="num">1</div><div>
+      <h3>Plug it in</h3>
+      <p>Cable from the Pi to a free numbered socket on the router (not <i>WAN</i> or <i>Internet</i>).
+      Press the PiSugar button to switch it on, and wait a minute. At first the egg says <b>No network yet</b>,
+      then it shows an <code>ssh</code> line:</p>
+      <img class="shot" src="../img/22-egg-ssh.png" alt="The egg showing an ssh line">
+    </div></div>
+
+    <div class="step"><div class="num">2</div><div>
+      <h3>Connect from your laptop</h3>
+      <p>Open a terminal. <b>Windows:</b> Start, type <code>PowerShell</code>, Enter. <b>Mac:</b> Cmd+Space,
+      type <code>Terminal</code>, Enter. Type the line from the egg exactly, for example:</p>
+      <span class="cmd">ssh yourname@192.168.1.42</span>
+      <p>Type <code>yes</code> if it asks, then the password from the box above.
+      <b>Nothing shows while you type a password</b>, not even dots. That's normal.</p>
+    </div></div>
+
+    <div class="step"><div class="num">3</div><div>
+      <h3>You're in!</h3>
+      <p>Everything you type now runs on the Pi. The line ending in <code>$</code> is the <b>prompt</b>:
+      the Pi waiting for you. Type a command, press <b>Enter</b>, read the answer.</p>
+    </div></div>
+
+    <div class="step"><div class="num">4</div><div>
+      <h3>Your own password</h3>
+      <span class="cmd">passwd</span>
+      <p>The old one (from the box), then your new one twice. Only you know it now.</p>
+    </div></div>
+
+    <div class="step"><div class="num">5</div><div>
+      <h3>Give it your Wi-Fi</h3>
+      <span class="cmd">sudo raspi-config</span>
+      <p>Arrow keys and Enter: <b>System Options → Wireless LAN</b>. Type your Wi-Fi's name (capitals
+      matter) and password, then <b>Finish</b>. The Pi 3 only sees <b>2.4 GHz</b> Wi-Fi: if your router has
+      <code>Home</code> and <code>Home-5G</code>, pick the one without 5G. Within a minute (it may even hatch as soon as you leave raspi-config):</p>
+      <img class="shot" src="../img/22b-egg-wifi.png" alt="The egg saying Wi-Fi works">
+    </div></div>
+
+    <div class="step"><div class="num">6</div><div>
+      <h3>Hatch it, name it</h3>
+      <span class="cmd">hostname -I</span>
+      <p>Any command hatches it! Then give it a name (up to 12 letters):</p>
+      <span class="cmd">pet name Mochi</span>
+      <p>Type <code>exit</code>, unplug the cable, and use Wi-Fi from now on: hold the PiSugar button →
+      <b>System → IP address</b> shows your new <code>ssh</code> line.</p>
+    </div></div>
+  </div>
+
+  <div class="bottom">
+    <h2>If something doesn't work</h2>
+    <table>
+      <tr><td><b>Still <i>No network yet</i></b> after 2 minutes</td><td>Check both ends of the cable, try another router socket. Then hold the button → <b>System → Reboot</b>.</td></tr>
+      <tr><td><b><code>ssh</code> says <i>timed out</i></b></td><td>Is the laptop on your home Wi-Fi? Copy the line from the egg again, every dot and number.</td></tr>
+      <tr><td><b><i>Permission denied</i></b></td><td>Wrong password. Capitals matter, and nothing shows while you type.</td></tr>
+      <tr><td><b>Egg still says <i>give me Wi-Fi</i></b></td><td>Wrong Wi-Fi name or password, or a 5 GHz network. Run <code>sudo raspi-config</code> again.</td></tr>
+    </table>
+    <div class="note"><b>Good to know, later on:</b> one day <code>ssh</code> may stop working "for no reason"
+      (<i>port 22: Connection timed out</i>). The Pi is fine: your router gave it a <b>new address</b>.
+      Hold the button → <b>System → Network</b> shows the one it has now. Mission 15 makes it stay the same.</div>
+    <div class="foot"><span>The whole guide, with pictures: <code>docs/hatch-day.md</code> on the Pi, or on GitHub (see the back).</span><span>Turn over →</span></div>
+  </div>
+</div>
+
+<!-- ============================== BACK ============================== -->
+<div class="page">
+  <header>
+    <div>
+      <h1>Where this goes</h1>
+      <p class="lede">This little box is a real Linux computer: the same kind of system that runs most of the
+      internet, every Android phone and the Mars helicopter. You're going to learn it by playing.</p>
+    </div>
+  </header>
+
+  <section>
+    <h2>The goal</h2>
+    <p class="big">Learn to drive a computer by typing, until you don't need the pet any more.</p>
+    <p>Then the Pi is yours for your own projects: a web server, a game, a weather station, a robot.
+    The pet is your guide on the way. No rush, no tests, and you can't break anything that can't be fixed.</p>
+  </section>
+
+  <div class="cols">
+    <section>
+      <h2>How the pet works</h2>
+      <div class="loop"><span>you type</span>→<span>it eats</span>→<span>it levels up</span></div>
+      <ul>
+        <li><b>New commands</b> are its favourite food. The same one over and over doesn't fill it up: variety does.</li>
+        <li>It <b>craves</b> commands it has never tasted, and tells you what they do.</li>
+        <li><b>Badges</b> for firsts: your first pipe, your first script…</li>
+        <li>If it gets no food for a whole day it <b>faints</b>. It hides a rescue code in your files:
+        a little puzzle. Find it and run <code>pet revive CODE</code>.</li>
+      </ul>
+    </section>
+
+    <section>
+      <img class="shot" style="width:74mm;margin-top:0" src="../img/04b-pet-mission-done.png" alt="The pet saying Mission 04 Pipes done">
+      <p>Finish a mission and the pet notices by itself. You never tick anything off: it watches
+      which commands you've used.</p>
+    </section>
+  </div>
+
+  <section>
+    <h2>The missions: your path</h2>
+    <p>Fifteen little adventures, each one teaching something real. Do them in any order; the numbers are a good path.</p>
+    <div class="map">
+      <div class="stage"><b>1 · The basics</b><ol>
+        <li><span>01</span>Say hi</li><li><span>02</span>Feed it</li><li><span>03</span>Find its brain</li><li><span>04</span>Pipes</li></ol></div>
+      <div class="stage"><b>2 · Power user</b><ol>
+        <li><span>05</span>Install programs</li><li><span>06</span>Your first script</li><li><span>07</span>DJ from the terminal</li>
+        <li><span>08</span>Pi doctor</li><li><span>09</span>Services</li></ol></div>
+      <div class="stage"><b>3 · Make it yours</b><ol>
+        <li><span>10</span>Change the rules</li><li><span>11</span>Draw a face</li><li><span>12</span>Git</li><li><span>13</span>Teamwork on GitHub</li></ol></div>
+      <div class="stage"><b>4 · Networks</b><ol>
+        <li><span>14</span>Your network</li><li><span>15</span>A fixed address <i>(advanced)</i></li></ol></div>
+    </div>
+  </section>
+
+  <div class="cols">
+    <section>
+      <h2>Your toolbox</h2>
+      <table class="tool">
+        <tr><td><code>pet mission</code></td><td><b>Start here.</b> Which mission you're on, and what's left in it</td></tr>
+        <tr><td><code>pet</code></td><td>How it's doing, and what it wants to eat</td></tr>
+        <tr><td><code>pet tips</code></td><td>Commands to try next</td></tr>
+        <tr><td><code>less ~/pi-pet/missions/…</code></td><td>Read a mission on the Pi (arrows scroll, <code>q</code> leaves)</td></tr>
+        <tr><td>Hold the button</td><td>The menu: music, the pet's stats, the Pi's health, its IP address</td></tr>
+        <tr><td><code>man ls</code></td><td>The manual for any command (<code>q</code> leaves)</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>GitHub: the pet's home online</h2>
+      <p>All of the pet's code, and every mission, lives on GitHub, a website where people keep code and
+      build it together. Read the missions there on your phone or laptop; they look nicer:</p>
+      <p class="big" style="font-size:10.4pt"><code style="font-size:9.6pt">github.com/GTolino/learn-linux-pi-pet</code></p>
+      <p>Make a free account when you like (keep your email private in <b>Settings → Emails</b>), and send
+      your username to whoever gave you the Pi. In Missions 12 and 13 you'll change the pet's code and share
+      it there, just like real software teams.</p>
+    </section>
+  </div>
+
+  <div class="bottom cols">
+    <section style="margin:0">
+      <h2>Two rules for staying safe</h2>
+      <ol style="margin:0;padding-left:4.6mm">
+        <li><code>sudo</code> means "do this as the boss": the computer stops asking "are you sure?". Only use it when you know why.</li>
+        <li>Never paste commands from the internet you don't understand, especially with
+        <code>sudo</code> or <code>curl … | bash</code>.</li>
+      </ol>
+    </section>
+    <section style="margin:0">
+      <h2>Stuck?</h2>
+      <p><b>Read the error:</b> it usually says what's wrong. <b>Search it:</b> paste the exact message into a
+      search engine. Something broken? <code>docs/06-recovery.md</code>. Errors are normal!</p>
+    </section>
+  </div>
+</div>
+
+</body>
+</html>

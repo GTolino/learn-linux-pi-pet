@@ -33,7 +33,8 @@ more, you can switch it off and use the Pi for your own projects. That's the goa
 
 ## Your path
 
-No rush, and no tests. These are only suggestions:
+No rush, and no tests. These are only suggestions. Lost? Type `pet mission`: it shows
+which mission you're on and what's left in it. The pet notices when you finish one.
 
 | When | What |
 |---|---|
@@ -45,7 +46,8 @@ No rush, and no tests. These are only suggestions:
 | Then | Pick a project below. That's where it gets really fun |
 
 If something stops working: [06 Recovery](06-recovery.md). Curious how it all works
-inside: [07 How it works](07-how-it-works.md).
+inside: [07 How it works](07-how-it-works.md), and the full reference,
+[the handbook](handbook.md).
 
 ## What can this Pi do?
 

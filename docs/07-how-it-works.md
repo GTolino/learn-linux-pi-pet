@@ -27,8 +27,8 @@
 Each one is a **systemd service**: systemd starts it when the Pi boots and
 restarts it if it crashes. [Mission 9](../missions/09-services.md) is all about them.
 
-The whole map (hardware, every connection, how to build your own things on it):
-[architecture.md](architecture.md).
+The whole reference (every file, rule, lesson and command): [the handbook](handbook.md).
+The hardware, and design decisions: [architecture.md](architecture.md).
 
 ## How the pet hears you
 

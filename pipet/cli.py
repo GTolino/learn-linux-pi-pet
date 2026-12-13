@@ -5,6 +5,7 @@ For you:
     pet name Mochi           give it a name
     pet learned              every command it has tasted
     pet tips                 commands to try next
+    pet mission              which mission you're on, and what's left in it
     pet badges               achievements
     pet revive CODE          rescue it when it faints
 
@@ -23,7 +24,7 @@ from pathlib import Path
 from typing import Optional
 
 from pipet import config, events, pisugar
-from pipet.pet import achievements, model
+from pipet.pet import achievements, missions, model
 from pipet.pet.rules import load_curriculum, load_rules
 from pipet.pet.state import PetState
 
@@ -74,6 +75,7 @@ def cmd_status(_args) -> None:
     nxt = model.xp_to_next(st, rules)
     print(f"   xp    {st.xp}" + (f"  ({nxt} more for level {lvl + 1})" if nxt else "  (max level!)"))
     print(f"   knows {len(st.known)} commands · {len(st.achievements)} badges")
+    print(f"\n   {missions.where(st, missions.load_missions())}  → pet mission")
     crave = model.cravings(st, rules, curriculum, 3)
     if crave:
         print("\n   It wants to taste:")
@@ -97,9 +99,35 @@ def cmd_tips(_args) -> None:
     st = _state(rules) or PetState.newborn(rules, time.time())
     crave = model.cravings(st, rules, curriculum, 8)
     if not crave:
-        print("It has tasted everything unlocked so far. Level up for more!")
+        print("It has tasted everything unlocked so far. Level up for more!\n")
     for c in crave:
         print(f"  {c['name']:<10} {c['hint']}\n  {'':<10} try: {c['try']}\n")
+    print(f"  {missions.where(st, missions.load_missions())}  → pet mission")
+
+
+def cmd_mission(_args) -> None:
+    """Every mission, ticked off, and what's left in the one you're on."""
+    every = missions.load_missions()
+    st = _state() or PetState.newborn(load_rules(), time.time())
+    done, now = missions.finished(st, every), missions.current(st, every)
+    print()
+    for m in every:
+        mark = "✓" if m.number in done else "→" if m is now else "·"
+        extra = "  (advanced, whenever you're ready)" if m.optional else ""
+        print(f"  {mark} {m.label}{extra}")
+    print()
+    if now is None:
+        print("  You did them all! Mission 15 is there when you're ready, and then:")
+        print("  make up your own. Change the pet, write scripts, build something.\n")
+        return
+    print(f"  Now: Mission {now.label}")
+    goal = missions.goal(now)
+    if goal:
+        print(f"  {goal}")
+    print(f"  Still to try: {', '.join(missions.describe(i) for i in missions.missing(st, now))}")
+    print(f"\n  Read it:    less {now.short_path}")
+    print(f"  On GitHub:  {missions.GITHUB}{now.file}")
+    print("\n  Stuck? man <command>, or read docs/06-recovery.md. Errors are normal!\n")
 
 
 def cmd_badges(_args) -> None:
@@ -199,6 +227,7 @@ def main(argv=None) -> None:
     n.set_defaults(fn=cmd_name)
     sub.add_parser("learned", help="commands it has tasted").set_defaults(fn=cmd_learned)
     sub.add_parser("tips", help="commands to try next").set_defaults(fn=cmd_tips)
+    sub.add_parser("mission", aliases=["missions"], help="which mission you're on").set_defaults(fn=cmd_mission)
     sub.add_parser("badges", help="achievements").set_defaults(fn=cmd_badges)
     r = sub.add_parser("revive", help="rescue a fainted pet")
     r.add_argument("code")

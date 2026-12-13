@@ -1,6 +1,10 @@
 # Mission 11 · Draw a face
 
-**Goal:** change the code: give your pet a new face.
+**Goal:** change the code: give your pet a new face, and learn to read Python's error
+messages.
+
+**You'll need:** [Mission 10](10-change-the-rules.md) (editing, backups, restarting the
+screen).
 
 Your pet is written in **Python**, a programming language that's easy to read
 (and the most popular one for the Raspberry Pi). All its code is in `~/pi-pet`,
@@ -11,6 +15,7 @@ and you're allowed to change all of it.
 ```bash
 cd ~/pi-pet
 ls pipet/pet            # the pet's "brain" code
+cp pipet/pet/faces.py ~/faces-backup.py     # a backup first, like in Mission 10
 nano pipet/pet/faces.py
 ```
 
@@ -78,6 +83,44 @@ To run **all** the tests (a few take longer):
 
 (That's the Python the pet itself uses, which has everything the music tests need.)
 
+## When Python complains: reading a traceback
+
+Sooner or later you'll forget a comma or a quote. Try it on purpose: delete the comma
+after your new face, save, and run the tests again. Python stops with a
+**traceback**, its error report:
+
+```
+Traceback (most recent call last):
+  ...
+  File "/home/yourname/pi-pet/pipet/pet/faces.py", line 12
+    "neutral":  "(◕_◕)",
+    ^^^^^^^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+```
+
+Read it **from the bottom up**:
+1. The last line is **what** went wrong: `SyntaxError` means "this isn't valid Python",
+   and it even guesses why.
+2. Just above: **where**. The file, the line number, and a `^` under the spot. (The
+   mistake is often on the line *before*, like a missing comma.)
+3. The lines above that are the path Python took to get there. Usually you can skip them.
+
+Put the comma back and run the tests again: `OK`.
+
+**Try one line at a time.** Type `python3` on its own to get Python's prompt, `>>>`.
+Whatever you type runs straight away:
+
+```python
+>>> faces = {"happy": "(^‿^)", "sad": "(;_;)"}
+>>> faces["happy"]
+'(^‿^)'
+>>> len(faces)
+2
+>>> exit()
+```
+
+It's the quickest way to find out what a piece of Python does before you put it in a file.
+
 ## Go further
 
 - **A new mood:** add a line to `FACES`, like `"sleepy": "(=_=)",`. Then use it in
@@ -92,9 +135,15 @@ To run **all** the tests (a few take longer):
   `Achievement("dj", "Played with mpc", uses("mpc")),` then restart. `pet badges` lists them.
 - **A new menu item:** `pipet/ui/menu_tree.py` has one method per list in the menu.
 
-Broke it? `git restore pipet/pet/faces.py` puts the file back
-([Mission 12](12-git.md)). Want to keep your face and share it? That's
-[Mission 13](13-teamwork.md).
+Broke it? `cp ~/faces-backup.py pipet/pet/faces.py` puts the file back. Next,
+[Mission 12](12-git.md) gives you git, a much better undo, and
+[Mission 13](13-teamwork.md) shares your face with the world.
 
-**You learned:** Python files, dictionaries, strings, previewing, tests,
-restarting after a code change.
+**You learned:** Python files, dictionaries, strings, previewing, tests, tracebacks,
+the `>>>` prompt, restarting after a code change.
+
+**Go further:** the official [Python tutorial](https://docs.python.org/3/tutorial/),
+especially [Data Structures](https://docs.python.org/3/tutorial/datastructures.html)
+(dictionaries) and [Errors and Exceptions](https://docs.python.org/3/tutorial/errors.html).
+And MIT's Missing Semester,
+[Debugging and Profiling](https://missing.csail.mit.edu/2020/debugging-profiling/).

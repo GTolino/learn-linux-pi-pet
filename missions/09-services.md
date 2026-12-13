@@ -2,10 +2,29 @@
 
 **Goal:** understand the programs that run by themselves, and make your own.
 
+**You'll need:** [Mission 06](06-first-script.md) (scripts), [Mission 07](07-dj.md) (MPD, a
+server), [Mission 08](08-pi-doctor.md) (processes, signals).
+
 When the Pi switches on, nobody types `pet screen` or starts the music. Something
 starts them. That something is **systemd**: the very first program Linux runs
 (its PID is 1). It starts every **service** (a program that should always be
 running), restarts them if they crash, and stops them at shutdown.
+
+## What happens when you switch it on
+
+```
+power on ─> firmware (the Pi's chip) ─> the Linux kernel ─> systemd (PID 1)
+                                                               │
+              ┌──────────────────┬─────────────────────┬───────┴──────────┐
+         pisugar-server     pet-screen            networking        you log in
+          (the battery)   (pet + e-ink)      (Wi-Fi, SSH server)         │
+                                                                   your services:
+                                                                  mpd (the music)
+```
+
+The **kernel** is the heart of Linux: it talks to the hardware and shares the processor
+between processes. Everything else is started, directly or not, by systemd. See it:
+`ps -p 1` (process number 1), and `systemd-analyze` says how long the last boot took.
 
 ## Look at the services
 
@@ -40,6 +59,13 @@ systemctl status pisugar-server   # the battery
 systemctl --user status mpd       # the music. --user: it's one of *your* services
 systemctl list-units --type=service --state=running   # every running service
 ```
+
+**System services and your services.** `pet-screen` and `pisugar-server` are **system**
+services: they belong to the whole Pi, run as root (or their own user), and need `sudo`
+to change. MPD is a **user** service: systemd runs it as *you*, so it can read *your*
+Music folder, and you control it without `sudo`, with `systemctl --user`. That's the
+server from [Mission 07](07-dj.md): `systemctl --user restart mpd` restarts it, and the
+music clients find it again on port 6600.
 
 ## Unit files
 
@@ -163,5 +189,20 @@ No `sudo` anywhere: these are your services. Did something go wrong?
 
 Come back tomorrow: `cat ~/pi-diary.txt`. Was the Pi hotter in the afternoon?
 
-**You learned:** systemd, services, `systemctl`, unit files, the journal,
-`journalctl`, timers, your own service.
+**Timers or cron?** On older systems (and in lots of guides online), scheduled jobs are
+written in a **crontab** instead: `crontab -e` opens yours, and a line like
+`0 * * * * ~/bin/diary.sh` means "minute 0 of every hour". It still works on the Pi.
+systemd timers take more files, but they log into the journal, catch up if the Pi was
+off, and show up in `list-timers`. Good to recognise both.
+
+**Small challenge:** the e-ink menu's sleep timer, from the terminal, without a service:
+`sleep 1800 && mpc pause` (30 minutes, then pause). How is that different from a timer?
+(Hint: close the terminal.)
+
+**You learned:** the boot, the kernel, systemd, system and user services, `systemctl`,
+unit files, the journal, `journalctl`, timers, cron, your own service.
+
+**Go further:** [Linux Journey](https://linuxjourney.com), the lessons "Init" and
+"Logging". For the details, the Arch Linux wiki on
+[systemd](https://wiki.archlinux.org/title/Systemd) (written for Arch, but systemd works
+the same on the Pi).

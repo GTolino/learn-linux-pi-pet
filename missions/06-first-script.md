@@ -1,6 +1,10 @@
 # Mission 06 · Your first script
 
-**Goal:** write your own program, make it runnable, run it.
+**Goal:** write your own program, make it runnable, run it, and teach it to decide
+things.
+
+**You'll need:** [Mission 02](02-feed-it.md) (nano), [Mission 05](05-install-programs.md)
+(users and groups).
 
 A **script** is a text file full of commands. Instead of typing them one by one,
 you run the file and the computer types them for you.
@@ -8,7 +12,7 @@ you run the file and the computer types them for you.
 ```bash
 mkdir -p ~/bin      # a folder for your programs (-p: no error if it's already there)
 cd ~/bin
-nano hello.sh       # nano is a text editor that runs inside the terminal
+nano hello.sh       # the editor from Mission 02
 ```
 
 Type this into nano:
@@ -53,6 +57,16 @@ There are three groups of them, and `-` means "not allowed":
 └──────────────── - means a file (d would be a folder)
 ```
 
+"You" is the file's **owner**, and "your group" is its **group**: the users and groups
+from Mission 05. `ls -l` shows both, right after the permissions. Look at a file that
+isn't yours:
+
+```bash
+ls -l /etc/hostname     # owner root: you can read it, but not change it
+```
+
+That's why changing it needs `sudo`. On a folder, `x` means "allowed to go in" (`cd`).
+
 `chmod` ("change mode") changes them. `+x` means "add execute":
 
 ```bash
@@ -84,12 +98,43 @@ done
 - `read` waits for you to type something.
 - `for ... do ... done` is a **loop**: it repeats the lines inside.
 
+## Make it decide: if
+
+Remember exit codes ([Mission 01](01-say-hi.md))? 0 means "it worked". `if` runs a
+command, looks at its exit code, and picks what to do next. Add this to the end:
+
+```bash
+if ls ~/Music/*.mp3 > /dev/null 2> /dev/null; then
+  echo "You have music!"
+else
+  echo "No mp3 files yet. Mission 07 shows how to add some."
+fi
+```
+
+- `ls ~/Music/*.mp3` works (exit code 0) only if there's at least one mp3 file.
+- `> /dev/null 2> /dev/null` hides everything `ls` prints, both the list and the errors
+  ([Mission 04](04-pipes.md)): you only care about the exit code here.
+- `then` is what runs when it worked, `else` when it didn't, and `fi` ("if" backwards)
+  ends it.
+
+There's a command made just for asking questions in `if`: `[ ]`. `[ -e file ]` asks
+"does this file exist?", `[ "$song" = "Daft Punk" ]` asks "are these the same?". The
+spaces inside the brackets matter.
+
 **Challenges**
-- A script `~/bin/party.sh` that starts the music (`mpc play`), shows a `figlet`
-  banner (Mission 05) and the battery: `echo "get battery" | nc -q 1 127.0.0.1 8423`
+- A script `~/bin/party.sh` that shows a `figlet` banner (Mission 05), a `fortune`, and
+  the battery: `echo "get battery" | nc -q 1 127.0.0.1 8423`
 - A script that counts your songs: `find ~/Music -type f | wc -l`
 - Log out and in again (or SSH in again), then type just `hello.sh`, without `./`.
   It works from any folder now, because your `~/bin` folder is in your **PATH**: the
   list of folders Linux looks in for commands. See it: `echo $PATH`
 
-**You learned:** scripts, `#!`, permissions, `chmod`, variables, `read`, loops, PATH.
+- Make `hello.sh` say "Good morning" or "Good evening": `date +%H` gives the hour, and
+  `[ "$(date +%H)" -lt 12 ]` asks "is it less than 12?".
+
+**You learned:** scripts, `#!`, permissions, owners and groups, `chmod`, variables,
+`read`, loops, `if`, exit codes in scripts, PATH.
+
+**Go further:** Software Carpentry, [Loops](https://swcarpentry.github.io/shell-novice/05-loop.html)
+and [Shell Scripts](https://swcarpentry.github.io/shell-novice/06-script.html). Then MIT's
+Missing Semester, [Shell Tools and Scripting](https://missing.csail.mit.edu/2020/shell-tools/).

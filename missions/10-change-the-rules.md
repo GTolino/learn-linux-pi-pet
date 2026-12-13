@@ -1,32 +1,26 @@
 # Mission 10 · Change the rules
 
-**Goal:** edit a config file and change how your pet behaves.
+**Goal:** edit config files: change how your pet behaves, and how your own terminal
+behaves.
+
+**You'll need:** [Mission 02](02-feed-it.md) (nano, `cp`), [Mission 09](09-services.md)
+(restarting a service, the journal).
 
 A **config file** ("configuration") is a text file full of settings that a program
 reads when it starts. Most of Linux is set up this way: change a line, restart the
 program, and it behaves differently. No programming needed.
 
-All the pet's game numbers live in one file:
+All the pet's game numbers live in one file. Make a backup copy first, so you can
+always go back (see **Undo** below), then open it in nano ([Mission 02](02-feed-it.md)):
 
 ```bash
 cd ~/pi-pet
+cp pipet/pet/rules.toml ~/rules-backup.toml
 nano pipet/pet/rules.toml
 ```
 
-`~/pi-pet` is the pet's code, and it's yours to change.
-
-## Editing in nano
-
-| Key | Does |
-|---|---|
-| arrow keys | move around |
-| type | write where the cursor is. **Backspace** deletes |
-| **Ctrl+O**, then Enter | save ("write **O**ut") |
-| **Ctrl+X** | quit (it asks to save if you forgot) |
-| **Ctrl+W** | search ("**W**here is") |
-| **Ctrl+K** / **Ctrl+U** | cut a whole line / paste it |
-
-The bottom two lines always show the shortcuts. `^` means Ctrl, so `^X` is Ctrl+X.
+`~/pi-pet` is the pet's code, and it's yours to change. In nano, **Ctrl+W** searches,
+which helps in a long file.
 
 ## Reading the file
 
@@ -120,14 +114,74 @@ unlocks the next group. Each line inside is one command:
 Copy a line, change it to a command you like (from [Mission 05](05-install-programs.md)
 maybe?), save, and restart the screen.
 
+(There's a third file like these: `pipet/pet/missions.toml` says which commands prove
+you've done each mission. That's how `pet mission` knows where you are.)
+
 ## Undo
 
-Made a mess? git ([Mission 12](12-git.md)) remembers how the file was:
+Made a mess? Put your backup back, and restart:
 
 ```bash
-git diff pipet/pet/rules.toml       # what did I change? (- old line, + new line)
-git restore pipet/pet/rules.toml    # put it back how it was
+diff ~/rules-backup.toml pipet/pet/rules.toml   # what did I change? (< old line, > new line)
+cp ~/rules-backup.toml pipet/pet/rules.toml     # put it back how it was
+sudo systemctl restart pet-screen
 ```
 
-**You learned:** config files, nano, TOML, comments, restarting a service after a
-change, undoing with git.
+[Mission 12](12-git.md) gives you a much better undo: git remembers *every* version of
+every file, without backup copies.
+
+## Your own terminal's config: .bashrc
+
+Your terminal has a config file too. Every time you open a terminal, bash reads
+`~/.bashrc` (the hidden file from [Mission 03](03-find-its-brain.md)) and runs what's in it.
+Lines you add at the end change your terminal from then on.
+
+**Aliases: your own short commands.**
+
+```bash
+alias ll='ls -l'       # ll now means ls -l
+ll
+alias                  # list every alias (bash already has a few)
+```
+
+An alias typed like that is forgotten when you close the terminal. To keep it, put it
+in `.bashrc`:
+
+```bash
+cp ~/.bashrc ~/bashrc-backup
+nano ~/.bashrc
+```
+
+Go to the very end (**Ctrl+End**, or **Alt+/**). The last line says `pi-pet: lets your
+pet see your commands`: leave it alone, or your pet goes deaf. Under it, add:
+
+```bash
+# my aliases
+alias ll='ls -l'
+alias top10='cut -f4 ~/.local/state/pet/commands.log | tr " " "\n" | sort | uniq -c | sort -n | tail'
+```
+
+Save, exit, then load the file again without opening a new terminal:
+
+```bash
+source ~/.bashrc       # "run this file in my terminal, now"
+top10                  # the long pipe from Mission 04, in one word
+```
+
+**Your prompt.** The `yourname@pi-pet:~ $` part is a setting too, called `PS1`. Try it
+for this terminal only:
+
+```bash
+PS1='[\t] \w $ '      # \t = the time, \w = the folder you're in
+```
+
+Like it? Add the same line to `.bashrc`. Don't like it? Open a new terminal, or `source
+~/.bashrc`, and it's back. Broke `.bashrc`? `cp ~/bashrc-backup ~/.bashrc`.
+
+**You learned:** config files, TOML, comments, restarting a service after a change,
+backups with `cp`, `diff`, `~/.bashrc`, `alias`, `source`, the prompt `PS1`.
+
+**Go further:** Shotts, [*The Linux Command Line*](https://linuxcommand.org/tlcl.php),
+chapters 11 "The Environment" and 13 "Customizing the Prompt". And MIT's Missing
+Semester, [Command-line Environment](https://missing.csail.mit.edu/2020/command-line/),
+the "Aliases" and "Dotfiles" parts.

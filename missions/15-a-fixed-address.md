@@ -120,3 +120,8 @@ devices, one address, neither works properly.
 
 **You learned:** DHCP, leases, MAC addresses, your router's settings page, address
 reservations, and why SSH sometimes "randomly" stops working.
+
+**Go further:** [Linux Journey](https://linuxjourney.com), the "Network Config" lessons
+(DHCP and how a computer gets its address). And the Raspberry Pi documentation on
+[remote access](https://www.raspberrypi.com/documentation/computers/remote-access.html),
+which covers finding the Pi's address in more ways.

@@ -1,0 +1,99 @@
+# The missions in ../../missions/, and how the pet can tell you did one.
+# `pet mission` shows where you are; finishing one makes the pet proud.
+#
+# proof: what shows you did it. Each item is one of:
+#   a command name    the pet has tasted it         "grep"
+#   badge:<key>       you earned that badge         "badge:first_pipe"  (see achievements.py)
+#   named             you gave the pet a name
+# No proof means "optional": it never blocks the missions after it.
+# Each proof is something only that mission teaches, so no mission gets ticked off early.
+
+[[mission]]
+number = "01"
+title = "Say hi"
+file = "missions/01-say-hi.md"
+proof = ["named", "whoami", "uname"]
+
+[[mission]]
+number = "02"
+title = "Feed it"
+file = "missions/02-feed-it.md"
+proof = ["pwd", "ls", "cd", "cat", "man", "cp", "mv"]
+
+[[mission]]
+number = "03"
+title = "Find its brain"
+file = "missions/03-find-its-brain.md"
+proof = ["tail", "head"]
+
+[[mission]]
+number = "04"
+title = "Pipes"
+file = "missions/04-pipes.md"
+proof = ["badge:first_pipe", "badge:first_redirect", "grep", "uniq", "find"]
+
+[[mission]]
+number = "05"
+title = "Install new programs"
+file = "missions/05-install-programs.md"
+proof = ["badge:first_sudo", "apt", "id"]
+
+[[mission]]
+number = "06"
+title = "Your first script"
+file = "missions/06-first-script.md"
+proof = ["chmod", "badge:scripter"]
+
+[[mission]]
+number = "07"
+title = "DJ from the terminal"
+file = "missions/07-dj.md"
+proof = ["mpc"]
+
+[[mission]]
+number = "08"
+title = "Pi doctor"
+file = "missions/08-pi-doctor.md"
+proof = ["htop", "kill", "free"]
+
+[[mission]]
+number = "09"
+title = "Services"
+file = "missions/09-services.md"
+proof = ["systemctl", "journalctl"]
+
+[[mission]]
+number = "10"
+title = "Change the rules"
+file = "missions/10-change-the-rules.md"
+proof = ["alias", "source"]
+
+[[mission]]
+number = "11"
+title = "Draw a face"
+file = "missions/11-draw-a-face.md"
+proof = ["python3"]
+
+[[mission]]
+number = "12"
+title = "Git"
+file = "missions/12-git.md"
+proof = ["git"]
+
+[[mission]]
+number = "13"
+title = "Teamwork on GitHub"
+file = "missions/13-teamwork.md"
+proof = ["gh"]
+
+[[mission]]
+number = "14"
+title = "Your network"
+file = "missions/14-your-network.md"
+proof = ["ip", "ping", "ss"]
+
+[[mission]]
+number = "15"
+title = "A fixed address"
+file = "missions/15-a-fixed-address.md"
+proof = []    # advanced: do it whenever you're ready
